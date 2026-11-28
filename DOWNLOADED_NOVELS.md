@@ -161,7 +161,7 @@ Expired artifacts cannot be retrieved; such entries remain as history but will n
 | [I Have Countless Legendary Swords!](https://novelfull.com/i-have-countless-legendary-swords.html) | all | 806 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/43734398943/artifacts/14206206831) | 2026-11-23T07:39:26Z |
 | [I Have the Alchemy Emperor in My Head](https://novelfull.com/i-have-the-alchemy-emperor-in-my-head.html) | all | 2555 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/42513431015/artifacts/13636831037) | 2026-11-15T22:13:06Z |
 | [I Maximize My Item-dropping Rate](https://novelfull.com/i-maximize-my-item-dropping-rate.html) | all | 863 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/43819213500/artifacts/14209040701) | 2026-11-27T13:14:44Z |
-| [I Shall Seal the Heavens](https://novelfull.com/i-shall-seal-the-heavens.html) | all | 1617 | [Available](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44805071470/artifacts/14664322653) | 2026-11-27T20:09:24Z |
+| [I Shall Seal the Heavens](https://novelfull.com/i-shall-seal-the-heavens.html) | all | 1617 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44805071470/artifacts/14664322653) | 2026-11-27T20:09:24Z |
 | [I Told You To Manage The Reserve Unit For Me Instead Of Turning It Into A Special Troop](https://novelfull.com/i-told-you-to-manage-the-reserve-unit-for-me-instead-of-turning-it-into-a-special-troop.html) | all | 1523 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44440246704/artifacts/14493573469) | 2026-11-26T02:58:21Z |
 | [Immortal and Martial Dual Cultivation](https://novelfull.com/immortal-and-martial-dual-cultivation.html) | all | 2382 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/43819213500/artifacts/14208866175) | 2026-11-27T13:14:44Z |
 | [Immortal Devil Transformation](https://novelfull.com/immortal-devil-transformation.html) | all | 869 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/42513431015/artifacts/13645170874) | 2026-11-16T02:11:51Z |
@@ -366,11 +366,12 @@ Expired artifacts cannot be retrieved; such entries remain as history but will n
 | [Zhan Long](https://novelfull.com/zhan-long.html) | all | 1395 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44497656162/artifacts/14521375062) | 2026-11-26T10:37:34Z |
 | [Zhanxian](https://novelfull.com/zhanxian.html) | all | 1187 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44497656162/artifacts/14518591797) | 2026-11-26T10:16:40Z |
 
-## ReadNovelFull (7 novels)
+## ReadNovelFull (8 novels)
 
 | Novel | Range | Chapters | Artifact | Expiry (UTC) |
 |---|---|---:|---|---|
 | [Archean Eon Art](https://readnovelfull.com/archean-eon-art-v1.html) | all | 766 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44791453169/artifacts/14656214990) | 2026-11-27T18:29:37Z |
+| [Beast Piercing The Heavens](https://readnovelfull.com/beast-piercing-the-heavens-v1.html) | all | 218 | [Available](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/46175271026/artifacts/15275676680) | 2026-12-05T18:27:00Z |
 | [Doom Lord](https://readnovelfull.com/doom-lord-v1.html) | all | 155 | [Available](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/45837013390/artifacts/15125588474) | 2026-12-03T14:20:52Z |
 | [Girl, I'll Teach You Cultivation](https://readnovelfull.com/girl-ill-teach-you-cultivation-v1.html) | all | 283 | [Available](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/45837055424/artifacts/15125429169) | 2026-12-03T14:23:01Z |
 | [I'm in Hollywood](https://readnovelfull.com/im-in-hollywood-v1.html) | 1-295 | 295 | [Available](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/46006246237/artifacts/15202138145) | 2026-12-04T13:28:21Z |
