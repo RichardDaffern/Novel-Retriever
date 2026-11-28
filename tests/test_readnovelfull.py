@@ -94,6 +94,27 @@ class ReadNovelFullTests(unittest.TestCase):
         with self.assertRaises(SourceError):
             chapter_index(index.replace(anchors[3], ""), book, allow_verified_prefix=True)
 
+    def test_beast_verified_multipart_preserves_both_entries(self):
+        from tools.readnovelfull_source import BEAST_BOOK, BEAST_SPLITS
+        anchors = []
+        for n in range(1, 210):
+            for part in ((1, 2) if n in BEAST_SPLITS else (0,)):
+                suffix = f"-part-{part}" if part else ""
+                title = f"Chapter {n}" + (f" - Synthetic title ({part})" if part else "")
+                anchors.append(f'<li><a href="/beast-piercing-the-heavens/chapter-{n}{suffix}.html">{title}</a></li>')
+        html = '<ul class="list-chapter">' + ''.join(anchors) + '</ul>'
+        rows = chapter_index(html, BEAST_BOOK)
+        self.assertEqual(len(rows), 218)
+        self.assertEqual([r["printed_label"] for r in rows[10:12]], ["11 part1", "11 part2"])
+        self.assertEqual(extract_chapter(html_chapter("11 - Synthetic title (2)"), number=11,
+                                        title="Chapter 11 - Synthetic title (2)", printed_label="11 part2")["title"],
+                         "Chapter 11 - Synthetic title (2)")
+        with self.assertRaises(SourceError):
+            chapter_index(html.replace(anchors[11], ""), BEAST_BOOK)
+        with self.assertRaises(SourceError):
+            extract_chapter(html_chapter("11 - Synthetic title (1)"), number=11,
+                            title="Chapter 11 - Synthetic title (2)", printed_label="11 part2")
+
     def test_strict_book_and_chapter_urls(self):
         self.assertEqual(validate_book_url(BOOK), BOOK)
         self.assertEqual(validate_book_url(BOOK.replace("https://", "https://www.")), BOOK)

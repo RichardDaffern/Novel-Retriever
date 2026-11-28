@@ -277,6 +277,54 @@ def _hollywood_index(anchors, *, allow_verified_prefix=False) -> list[dict]:
     raise SourceError("Hollywood printed catalogue is incomplete, duplicate or out of order")
 
 
+# The public catalogue audit confirmed nine two-part chapters with
+# matching printed numbers and explicit part suffixes. Only this source
+# and these numbers may use the exceptional multipart interpretation.
+BEAST_BOOK = "https://readnovelfull.com/beast-piercing-the-heavens-v1.html"
+BEAST_SPLITS = {11, 14, 18, 23, 27, 29, 35, 39, 40}
+PART_SUFFIX = re.compile(r"\(([1-9][0-9]*)\)\s*$")
+
+
+def _beast_index(anchors) -> list[dict]:
+    groups = {}
+    seen_urls = set()
+    for anchor in anchors:
+        url, number, _ = validate_chapter_url(
+            urljoin("https://" + HOST + "/", anchor["href"]),
+            book_prefix="beast-piercing-the-heavens")
+        title = (anchor.get("title") or anchor.get_text(" ", strip=True)).strip()
+        printed = PRINTED_LABEL.match(title)
+        if not printed or printed.group(1) != str(number) or printed.group(2):
+            raise SourceError("Beast catalogue chapter label disagrees with URL")
+        if url in seen_urls:
+            raise SourceError("Repeated Beast chapter URL")
+        seen_urls.add(url)
+        part = PART_SUFFIX.search(title)
+        if number in BEAST_SPLITS:
+            if not part or part.group(1) not in ("1", "2") or not url.endswith("-" + part.group(1) + ".html"):
+                raise SourceError("Unverified Beast chapter part identity")
+            part_number = int(part.group(1))
+        else:
+            part_number = 0
+        group = groups.setdefault(number, {})
+        if part_number in group:
+            raise SourceError("Conflicting Beast chapter identity")
+        group[part_number] = {"chapter_number": number, "title": title, "url": url}
+        if part_number:
+            group[part_number]["printed_label"] = f"{number} part{part_number}"
+        if len(seen_urls) > MAX_CHAPTERS or number > MAX_CHAPTERS:
+            raise SourceError("Chapter archive exceeds limit")
+    if max(groups, default=0) < 209 or sorted(groups) != list(range(1, max(groups) + 1)):
+        raise SourceError("Beast catalogue is truncated or has missing chapters")
+    rows = []
+    for n, group in sorted(groups.items()):
+        if set(group) != ({1, 2} if n in BEAST_SPLITS else {0}):
+            raise SourceError("Beast catalogue missing a verified chapter part")
+        for _, row in sorted(group.items()):
+            rows.append({**row, "position": len(rows) + 1})
+    return rows
+
+
 def chapter_index(page: str, book_url: str, *, allow_verified_prefix=False) -> list[dict]:
     """Use the actual full AJAX chapter list, never invent slug or chapter URLs."""
     validate_book_url(book_url)
@@ -286,6 +334,8 @@ def chapter_index(page: str, book_url: str, *, allow_verified_prefix=False) -> l
         raise SourceError("AJAX chapter archive did not contain a chapter list")
     if book_url == HOLLYWOOD_BOOK:
         return _hollywood_index(anchors, allow_verified_prefix=allow_verified_prefix)
+    if book_url == BEAST_BOOK:
+        return _beast_index(anchors)
     seen: dict[int, dict] = {}
     split_chapters: dict[int, dict] = {}
     chapter_prefix = ""
@@ -407,7 +457,11 @@ def extract_chapter(page: str, *, number: int, title: str,
         raise SourceError("Expected prologue heading or verified front-matter heading")
     if printed_label is not None:
         printed = PRINTED_LABEL.search(heading)
-        if not printed or _printed_identity(printed) != printed_label:
+        identity = _printed_identity(printed) if printed else ""
+        part = PART_SUFFIX.search(heading)
+        if printed and part and not printed.group(2):
+            identity = f"{printed.group(1)} part{part.group(1)}"
+        if identity != printed_label:
             raise SourceError(f"Expected printed Chapter {printed_label}; received {heading!r}")
     if m and int(m.group(1)) != number:
         raise SourceError(f"Expected Chapter {number}, received Chapter {m.group(1)}")
