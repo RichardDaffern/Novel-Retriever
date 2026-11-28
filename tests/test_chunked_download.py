@@ -123,6 +123,19 @@ class ChapterBatchTests(unittest.TestCase):
                 self.assertIn("&amp;", opf)
                 self.assertIn("&lt;appears&gt;", opf)
 
+    def test_generated_synopsis_literal_markup_round_trips(self):
+        plan = chapter_plan(URL, 2, "1-2", chunk_size=2)
+        synopsis = "A synthetic story with literal <b> and <p> notation & text."
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            piece = make_piece(root / "parts", URL, plan["key"], 1, 2)
+            p = piece / "book" / "metadata.json"
+            data = json.loads(p.read_text(encoding="utf-8"))
+            data["description"] = synopsis
+            p.write_text(json.dumps(data), encoding="utf-8")
+            output = assemble(plan, root / "parts", root / "downloads")
+            self.assertEqual(epub_chapters(output / "source.epub")[0]["description"], synopsis)
+
     def test_no_source_synopsis_does_not_invent_one(self):
         plan = chapter_plan(URL, 2, "1-2", chunk_size=2)
         with tempfile.TemporaryDirectory() as temp:

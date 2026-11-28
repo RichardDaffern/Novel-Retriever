@@ -303,7 +303,8 @@ def _epub(book: Path, rows: list[dict], title: str, author: str, language: str, 
         '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">'
         f'<dc:title>{escape(title)}</dc:title><dc:creator>{escape(author)}</dc:creator>'
         f'<dc:language>{escape(language or "en")}</dc:language>'
-        + (f"<dc:description>{escape(description)}</dc:description>" if description else "")
+        + (f"<dc:description>{escape(description)}</dc:description>"
+           '<meta name="taiyou:description-format" content="plain-text"/>' if description else "")
         + "".join(f"<dc:subject>{escape(genre)}</dc:subject>" for genre in (genres or []))
         + (f"<dc:subject>{'Completed' if status == 'Completed' else 'In-Progress'}</dc:subject>"
            if status in ('Completed', 'Ongoing') else '') +
