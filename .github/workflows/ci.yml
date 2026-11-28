@@ -17,51 +17,13 @@ on:
 # Keep push and pull_request in separate groups so their duplicate events do not cancel each other.
 # The latest commit per event is always validated; main has its own independent group.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}-${{ github.event.head_commit.message == 'Validate multipart catalogue and dispatch grouped recovery' && 'one-shot-bulk-retry' || 'normal' }}
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-
-  verified-bulk-retry:
-    if: github.repository == 'RichardDaffern/Novel-Retriever' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Validate multipart catalogue and dispatch grouped recovery'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      actions: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
-        with:
-          python-version: '3.12'
-      - run: python -m pip install -r requirements.lock
-      - run: python -m unittest tests.test_readnovelfull tests.test_chunked_download -v
-      - name: Validate exact catalogues and dispatch one bulk recovery
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          python - <<'PY'
-          import os, subprocess
-          from tools.readnovelfull_source import discover, BEAST_BOOK, SourceError
-          urls = []
-          for url, floor in [('https://readnovelfull.com/world-domination-system-v1.html',1168),(BEAST_BOOK,218)]:
-              try:
-                  d=discover(url)
-                  if d['numChapters'] < floor:
-                      raise SourceError('Catalogue below audited chapter count')
-                  print('VERIFIED',d['title'],d['numChapters'],flush=True)
-                  urls.append(url)
-              except (ValueError,OSError) as e:
-                  print('BLOCKED',url,str(e),flush=True)
-          # Retry the previously failed empty chapter with existing validation;
-          # force stays off, so validated cached batches can be recovered.
-          urls.append('https://novelfull.com/legend-of-swordsman.html')
-          subprocess.run(['gh','workflow','run','library-bulk-download.yml','--repo',os.environ['GITHUB_REPOSITORY'],'--ref','main','-f','novel_urls='+','.join(urls),'-f','confirm_rights=true','-f','force=false'],check=True)
-          print('DISPATCHED',len(urls),'titles in one bulk run',flush=True)
-          PY
   security-audit:
     runs-on: ubuntu-latest
     timeout-minutes: 12
