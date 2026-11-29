@@ -291,6 +291,9 @@ def _epub(book: Path, rows: list[dict], title: str, author: str, language: str, 
             raise ValueError("Cover extension does not match its image type")
         cover_name = "cover" + extension
 
+    # XML parsers normalise literal CR/CRLF; numeric character references
+    # preserve source synopsis text exactly, including Windows line endings.
+    description_xml = escape(description).replace("\r", "&#13;")
     manifest = [
         f'<item id="chap{i}" href="chap{i:06d}.xhtml" media-type="application/xhtml+xml" />'
         for i in range(1, len(rows) + 1)
@@ -303,7 +306,7 @@ def _epub(book: Path, rows: list[dict], title: str, author: str, language: str, 
         '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">'
         f'<dc:title>{escape(title)}</dc:title><dc:creator>{escape(author)}</dc:creator>'
         f'<dc:language>{escape(language or "en")}</dc:language>'
-        + (f"<dc:description>{escape(description)}</dc:description>"
+        + (f"<dc:description>{description_xml}</dc:description>"
            '<meta name="taiyou:description-format" content="plain-text"/>' if description else "")
         + "".join(f"<dc:subject>{escape(genre)}</dc:subject>" for genre in (genres or []))
         + (f"<dc:subject>{'Completed' if status == 'Completed' else 'In-Progress'}</dc:subject>"
@@ -491,7 +494,13 @@ def assemble(plan: dict, chunks_dir: Path, output_dir: Path) -> Path:
     if len(from_epub) != len(merged):
         raise ValueError("Combined EPUB does not contain every selected chapter")
     if description and epub_metadata.get("description") != description:
-        raise ValueError("Combined EPUB lost its synopsis metadata")
+        observed = epub_metadata.get("description", "")
+        raw = read_source_metadata(book / "source.epub").get("description", "")
+        raise ValueError(
+            "Combined EPUB lost its synopsis metadata "
+            f"(expected_chars={len(description)}, parsed_chars={len(observed)}, "
+            f"raw_chars={len(raw)}, raw_matches={raw == description})"
+        )
     if genres and epub_metadata.get("genres") != genres:
         raise ValueError("Combined EPUB lost its source genres")
     if status and epub_metadata.get("status") != status:
