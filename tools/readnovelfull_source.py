@@ -28,10 +28,23 @@ MODEL_WIZARD_NOTE = "/hogwarts-i-am-such-a-model-wizard/note-original-authors-fi
 MODEL_WIZARD_NOTE_LABEL = "original-author-final-note"
 
 
-def _is_final_note_title(title: str) -> bool:
+MODEL_WIZARD_TRANSLATOR_NOTE = "/hogwarts-i-am-such-a-model-wizard/note-translators-final-thoughts.html"
+MODEL_WIZARD_TRANSLATOR_LABEL = "translator-final-note"
+# Ordered, source-observed end matter; these labels never count as numbered chapters.
+MODEL_WIZARD_NOTES = {
+    MODEL_WIZARD_NOTE: MODEL_WIZARD_NOTE_LABEL,
+    MODEL_WIZARD_TRANSLATOR_NOTE: MODEL_WIZARD_TRANSLATOR_LABEL,
+}
+MODEL_WIZARD_NOTE_PATTERNS = {
+    MODEL_WIZARD_NOTE_LABEL: r"\boriginal author\s*s?\s+final thoughts\b",
+    MODEL_WIZARD_TRANSLATOR_LABEL: r"\btranslator\s*s?\s+final thoughts\b",
+}
+
+
+def _is_final_note_title(title: str, label: str) -> bool:
     words = re.sub(r"[^a-z0-9]+", " ", title.casefold()).strip()
-    return bool(re.search(r"\boriginal author\s*s?\s+final thoughts\b", words) or
-                re.search(r"\boriginal authors final thoughts\b", words))
+    return bool(re.search(MODEL_WIZARD_NOTE_PATTERNS[label], words))
+
 # The chapter archive explicitly labels these as Chapter 152 and Chapter 152-2.
 # They are distinct reading entries, not two interchangeable URLs for one page.
 PATH_TO_HEAVEN_SPLIT = (
@@ -82,7 +95,7 @@ def validate_chapter_url(url: str, *, book_prefix: str = "") -> tuple[str, int, 
     prologue = PROLOGUE.fullmatch(p.path)
     is_known_front_matter = p.path == WORLD_DOMINATION_FRONT_MATTER
     is_legend_5333 = p.path == LEGEND_REAL_5333
-    is_final_note = p.path == MODEL_WIZARD_NOTE
+    is_final_note = p.path in MODEL_WIZARD_NOTES
     if p.query or (numbered is None and prologue is None
                    and not is_known_front_matter and not is_legend_5333 and not is_final_note):
         raise SourceError("Invalid ReadNovelFull chapter URL")
@@ -120,7 +133,7 @@ def fetch_public_html(url: str) -> str:
                      and not PROLOGUE.fullmatch(p.path)
                      and p.path != WORLD_DOMINATION_FRONT_MATTER
                      and p.path != LEGEND_REAL_5333
-                     and p.path != MODEL_WIZARD_NOTE):
+                     and p.path not in MODEL_WIZARD_NOTES):
         raise SourceError("Refusing non-novel ReadNovelFull URL")
     headers = {"User-Agent": "NovelLibraryReadNovelFull/1.0", "Accept": "text/html"}
     if is_archive:
@@ -354,7 +367,7 @@ def chapter_index(page: str, book_url: str, *, allow_verified_prefix=False) -> l
     split_chapters: dict[int, dict] = {}
     chapter_prefix = ""
     skipped_legend_alias = False
-    final_note = None
+    final_notes: dict[str, dict] = {}
     for anchor in anchors:
         href = anchor["href"]
         url = urljoin("https://" + HOST + "/", href)
@@ -378,11 +391,12 @@ def chapter_index(page: str, book_url: str, *, allow_verified_prefix=False) -> l
         title = anchor.get("title") or anchor.get_text(" ", strip=True)
         title = title.strip()[:240] or ("Prologue" if position == 0 else f"Chapter {position}")
         if position == -1:
-            if (book_url != MODEL_WIZARD_BOOK or final_note is not None
-                    or not _is_final_note_title(title)):
+            label = MODEL_WIZARD_NOTES[urlsplit(canonical).path]
+            if (book_url != MODEL_WIZARD_BOOK or label in final_notes
+                    or not _is_final_note_title(title, label)):
                 raise SourceError("Unverified or duplicate Model Wizard final note")
-            final_note = {"title": title, "url": canonical,
-                          "printed_label": MODEL_WIZARD_NOTE_LABEL}
+            final_notes[label] = {"title": title, "url": canonical,
+                                  "printed_label": label}
             continue
         if position in seen:
             if seen[position]["url"] == canonical:
@@ -426,10 +440,12 @@ def chapter_index(page: str, book_url: str, *, allow_verified_prefix=False) -> l
         row for n in numbered
         for row in ([seen[n]] + ([split_chapters[n]] if n in split_chapters else []))
     ]
-    if final_note is not None:
-        if len(ordered) >= MAX_CHAPTERS:
+    if final_notes:
+        if len(ordered) + len(final_notes) > MAX_CHAPTERS:
             raise SourceError("Chapter archive exceeds 20,000-chapter limit")
-        ordered.append({**final_note, "position": numbered[-1] + 1})
+        for label in MODEL_WIZARD_NOTES.values():
+            if label in final_notes:
+                ordered.append({**final_notes[label], "position": numbered[-1] + 1})
     for position, row in enumerate(ordered, 1):
         row["chapter_number"] = row["position"]
         row["position"] = position
@@ -481,9 +497,10 @@ def extract_chapter(page: str, *, number: int, title: str,
     )
     if number == 0 and not (is_prologue or is_known_front_matter):
         raise SourceError("Expected prologue heading or verified front-matter heading")
-    if printed_label == MODEL_WIZARD_NOTE_LABEL:
-        if not _is_final_note_title(title) or not any(_is_final_note_title(h) for h in headings):
-            raise SourceError("Expected original author final thoughts heading")
+    if printed_label in MODEL_WIZARD_NOTE_PATTERNS:
+        if (not _is_final_note_title(title, printed_label)
+                or not any(_is_final_note_title(h, printed_label) for h in headings)):
+            raise SourceError("Expected matching final thoughts heading")
     elif printed_label is not None:
         printed = PRINTED_LABEL.search(heading)
         identity = _printed_identity(printed) if printed else ""
@@ -492,7 +509,7 @@ def extract_chapter(page: str, *, number: int, title: str,
             identity = f"{printed.group(1)} part{part.group(1)}"
         if identity != printed_label:
             raise SourceError(f"Expected printed Chapter {printed_label}; received {heading!r}")
-    if printed_label != MODEL_WIZARD_NOTE_LABEL and m and int(m.group(1)) != number:
+    if printed_label not in MODEL_WIZARD_NOTE_PATTERNS and m and int(m.group(1)) != number:
         raise SourceError(f"Expected Chapter {number}, received Chapter {m.group(1)}")
     node = next((soup.select_one(selector) for selector in BODY_SELECTORS
                  if soup.select_one(selector)), None)
