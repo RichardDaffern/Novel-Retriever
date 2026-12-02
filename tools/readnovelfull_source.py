@@ -21,6 +21,17 @@ PROLOGUE = re.compile(r"/([a-z0-9][a-z0-9_-]*)/prologue\.html\Z")
 # Source-confirmed, distinct editorial front matter. Preserve this exact link
 # without conflating it with the novel's proper Chapter 1.
 WORLD_DOMINATION_FRONT_MATTER = "/world-domination-system/c-1-power-levels-and-abbreviations.html"
+# Exact source-listed final note observed in run 46957199547. It is a
+# separate reading entry, never a substitute for a missing numbered chapter.
+MODEL_WIZARD_BOOK = "https://readnovelfull.com/hogwarts-i-am-such-a-model-wizard.html"
+MODEL_WIZARD_NOTE = "/hogwarts-i-am-such-a-model-wizard/note-original-authors-final-thoughts.html"
+MODEL_WIZARD_NOTE_LABEL = "original-author-final-note"
+
+
+def _is_final_note_title(title: str) -> bool:
+    words = re.sub(r"[^a-z0-9]+", " ", title.casefold()).strip()
+    return bool(re.search(r"\boriginal author\s*s?\s+final thoughts\b", words) or
+                re.search(r"\boriginal authors final thoughts\b", words))
 # The chapter archive explicitly labels these as Chapter 152 and Chapter 152-2.
 # They are distinct reading entries, not two interchangeable URLs for one page.
 PATH_TO_HEAVEN_SPLIT = (
@@ -71,15 +82,17 @@ def validate_chapter_url(url: str, *, book_prefix: str = "") -> tuple[str, int, 
     prologue = PROLOGUE.fullmatch(p.path)
     is_known_front_matter = p.path == WORLD_DOMINATION_FRONT_MATTER
     is_legend_5333 = p.path == LEGEND_REAL_5333
+    is_final_note = p.path == MODEL_WIZARD_NOTE
     if p.query or (numbered is None and prologue is None
-                   and not is_known_front_matter and not is_legend_5333):
+                   and not is_known_front_matter and not is_legend_5333 and not is_final_note):
         raise SourceError("Invalid ReadNovelFull chapter URL")
     prefix = (numbered.group(1) if numbered else
               prologue.group(1) if prologue else
-              "legend-of-swordsman" if is_legend_5333 else "world-domination-system")
+              "legend-of-swordsman" if is_legend_5333 else
+              "hogwarts-i-am-such-a-model-wizard" if is_final_note else "world-domination-system")
     if book_prefix and prefix != book_prefix:
         raise SourceError("Chapter link belongs to another novel")
-    chapter_number = (5333 if is_legend_5333 else
+    chapter_number = (-1 if is_final_note else 5333 if is_legend_5333 else
                       0 if is_known_front_matter or prologue else int(numbered.group(2)))
     return ("https://" + HOST + p.path, chapter_number, prefix)
 
@@ -106,7 +119,8 @@ def fetch_public_html(url: str) -> str:
     elif p.query or (not BOOK.fullmatch(p.path) and not CHAPTER.fullmatch(p.path)
                      and not PROLOGUE.fullmatch(p.path)
                      and p.path != WORLD_DOMINATION_FRONT_MATTER
-                     and p.path != LEGEND_REAL_5333):
+                     and p.path != LEGEND_REAL_5333
+                     and p.path != MODEL_WIZARD_NOTE):
         raise SourceError("Refusing non-novel ReadNovelFull URL")
     headers = {"User-Agent": "NovelLibraryReadNovelFull/1.0", "Accept": "text/html"}
     if is_archive:
@@ -340,6 +354,7 @@ def chapter_index(page: str, book_url: str, *, allow_verified_prefix=False) -> l
     split_chapters: dict[int, dict] = {}
     chapter_prefix = ""
     skipped_legend_alias = False
+    final_note = None
     for anchor in anchors:
         href = anchor["href"]
         url = urljoin("https://" + HOST + "/", href)
@@ -362,6 +377,13 @@ def chapter_index(page: str, book_url: str, *, allow_verified_prefix=False) -> l
             chapter_prefix = prefix
         title = anchor.get("title") or anchor.get_text(" ", strip=True)
         title = title.strip()[:240] or ("Prologue" if position == 0 else f"Chapter {position}")
+        if position == -1:
+            if (book_url != MODEL_WIZARD_BOOK or final_note is not None
+                    or not _is_final_note_title(title)):
+                raise SourceError("Unverified or duplicate Model Wizard final note")
+            final_note = {"title": title, "url": canonical,
+                          "printed_label": MODEL_WIZARD_NOTE_LABEL}
+            continue
         if position in seen:
             if seen[position]["url"] == canonical:
                 continue
@@ -404,6 +426,10 @@ def chapter_index(page: str, book_url: str, *, allow_verified_prefix=False) -> l
         row for n in numbered
         for row in ([seen[n]] + ([split_chapters[n]] if n in split_chapters else []))
     ]
+    if final_note is not None:
+        if len(ordered) >= MAX_CHAPTERS:
+            raise SourceError("Chapter archive exceeds 20,000-chapter limit")
+        ordered.append({**final_note, "position": numbered[-1] + 1})
     for position, row in enumerate(ordered, 1):
         row["chapter_number"] = row["position"]
         row["position"] = position
@@ -455,7 +481,10 @@ def extract_chapter(page: str, *, number: int, title: str,
     )
     if number == 0 and not (is_prologue or is_known_front_matter):
         raise SourceError("Expected prologue heading or verified front-matter heading")
-    if printed_label is not None:
+    if printed_label == MODEL_WIZARD_NOTE_LABEL:
+        if not _is_final_note_title(title) or not any(_is_final_note_title(h) for h in headings):
+            raise SourceError("Expected original author final thoughts heading")
+    elif printed_label is not None:
         printed = PRINTED_LABEL.search(heading)
         identity = _printed_identity(printed) if printed else ""
         part = PART_SUFFIX.search(heading)
@@ -463,7 +492,7 @@ def extract_chapter(page: str, *, number: int, title: str,
             identity = f"{printed.group(1)} part{part.group(1)}"
         if identity != printed_label:
             raise SourceError(f"Expected printed Chapter {printed_label}; received {heading!r}")
-    if m and int(m.group(1)) != number:
+    if printed_label != MODEL_WIZARD_NOTE_LABEL and m and int(m.group(1)) != number:
         raise SourceError(f"Expected Chapter {number}, received Chapter {m.group(1)}")
     node = next((soup.select_one(selector) for selector in BODY_SELECTORS
                  if soup.select_one(selector)), None)
