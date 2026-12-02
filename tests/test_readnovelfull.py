@@ -430,9 +430,6 @@ class ReadNovelFullTests(unittest.TestCase):
         self.assertIn('"$READNOVELFULL" == "cancelled"', bulk)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class ModelWizardFinalNoteTests(unittest.TestCase):
     def test_exact_note_is_last_and_numbered_chapters_remain_mandatory(self):
@@ -464,3 +461,50 @@ class ModelWizardFinalNoteTests(unittest.TestCase):
             validate_chapter_url("https://readnovelfull.com" + MODEL_WIZARD_NOTE + "?x=1")
         with self.assertRaises(SourceError):
             validate_chapter_url("https://readnovelfull.com" + MODEL_WIZARD_NOTE, book_prefix="different-book")
+
+
+    def test_both_source_observed_notes_preserve_full_catalogue(self):
+        from tools.readnovelfull_source import (
+            MODEL_WIZARD_BOOK, MODEL_WIZARD_NOTE, MODEL_WIZARD_NOTE_LABEL,
+            MODEL_WIZARD_TRANSLATOR_NOTE, MODEL_WIZARD_TRANSLATOR_LABEL,
+        )
+        prefix = "/hogwarts-i-am-such-a-model-wizard/"
+        # The public book page advertises 1,005 entries. This synthetic fixture
+        # models 1,003 numbered chapters plus the two observed notes.
+        chapters = [
+            f'<li><a href="{prefix}chapter-{n}.html">Chapter {n}</a></li>'
+            for n in range(1, 1004)
+        ]
+        author_title = "Note: Original Author’s Final Thoughts"
+        translator_title = "Note – Translator’s Final Thoughts:"
+        author = f'<li><a href="{MODEL_WIZARD_NOTE}">{author_title}</a></li>'
+        translator = f'<li><a href="{MODEL_WIZARD_TRANSLATOR_NOTE}">{translator_title}</a></li>'
+        wrap = lambda entries: '<ul class="list-chapter">' + ''.join(entries) + '</ul>'
+        rows = chapter_index(wrap(chapters + [translator, author]), MODEL_WIZARD_BOOK)
+        self.assertEqual(len(rows), 1005)
+        self.assertEqual([r["position"] for r in rows], list(range(1, 1006)))
+        self.assertEqual([r["printed_label"] for r in rows[-2:]],
+                         [MODEL_WIZARD_NOTE_LABEL, MODEL_WIZARD_TRANSLATOR_LABEL])
+        self.assertEqual(rows[-1]["url"], "https://readnovelfull.com" + MODEL_WIZARD_TRANSLATOR_NOTE)
+        for row in rows[-2:]:
+            page = f'<h2>{row["title"]}</h2><div id="chr-content"><p>{TEXT}</p></div>'
+            self.assertEqual(extract_chapter(page, number=row["chapter_number"],
+                            title=row["title"], printed_label=row["printed_label"])["text"],
+                             TEXT.strip())
+        wrong_page = f'<h2>{author_title}</h2><div id="chr-content"><p>{TEXT}</p></div>'
+        with self.assertRaisesRegex(SourceError, "final thoughts heading"):
+            extract_chapter(wrong_page, number=1005, title=translator_title,
+                            printed_label=MODEL_WIZARD_TRANSLATOR_LABEL)
+        for bad in (chapters[1:] + [author, translator],
+                    chapters + [author, translator, translator],
+                    chapters + [author, translator.replace("Translator", "Original Author")]):
+            with self.subTest(length=len(bad)), self.assertRaises(SourceError):
+                chapter_index(wrap(bad), MODEL_WIZARD_BOOK)
+        for bad_url in (MODEL_WIZARD_TRANSLATOR_NOTE + "?x=1",
+                        MODEL_WIZARD_TRANSLATOR_NOTE.replace("translators", "editors")):
+            with self.assertRaises(SourceError):
+                validate_chapter_url("https://readnovelfull.com" + bad_url)
+
+
+if __name__ == "__main__":
+    unittest.main()
