@@ -11,7 +11,7 @@ Expired artifacts cannot be retrieved; such entries remain as history but will n
 | [A New Snake In The Shinobi World](https://freewebnovel.com/novel/a-new-snake-in-the-shinobi-world) | all | 423 | [Available](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44378479201/artifacts/14464695010) | 2027-02-16T19:14:59Z |
 | [All My Disciples Suck!](https://freewebnovel.com/novel/all-my-disciples-suck) | all | 773 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44348388296/artifacts/14449120241) | 2026-11-25T16:45:43Z |
 | [Ancient Godly Monarch](https://freewebnovel.com/novel/ancient-godly-monarch) | all | 2053 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44348388296/artifacts/14469162858) | 2026-11-25T20:40:31Z |
-| [Attack of the Adorable Kid: President Daddy's Infinite Pampering](https://freewebnovel.com/novel/attack-of-the-adorable-kid-president-daddys-infinite-pampering) | all | 2612 | [Available](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/45244706019/artifacts/14855577595) | 2026-11-30T19:45:48Z |
+| [Attack of the Adorable Kid: President Daddy's Infinite Pampering](https://freewebnovel.com/novel/attack-of-the-adorable-kid-president-daddys-infinite-pampering) | all | 2612 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/45244706019/artifacts/14855577595) | 2026-11-30T19:45:48Z |
 | [Big Life](https://freewebnovel.com/novel/big-life) | all | 304 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/43734388839/artifacts/14171863992) | 2026-11-22T17:21:51Z |
 | [Demon Sect Cultivation: I Can Disable Debuffs](https://freewebnovel.com/novel/demon-sect-cultivation-i-can-disable-debuffs) | all | 150 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44432975021/artifacts/14487373925) | 2026-11-26T01:01:20Z |
 | [Devouring The Heavens](https://freewebnovel.com/novel/devouring-the-heavens) | all | 362 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/43734388839/artifacts/14175172715) | 2026-11-22T18:46:57Z |
@@ -43,7 +43,7 @@ Expired artifacts cannot be retrieved; such entries remain as history but will n
 | [The Whole World Awakened: My Clones Are Everywhere](https://freewebnovel.com/novel/the-whole-world-awakened-my-clones-are-everywhere) | all | 205 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44489990459/artifacts/14513275650) | 2026-11-26T08:51:28Z |
 | [Three Days of Happiness](https://freewebnovel.com/novel/three-days-of-happiness) | all | 16 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/43734417289/artifacts/14170286767) | 2026-11-22T16:22:11Z |
 | [Urban Banished Immortal](https://freewebnovel.com/novel/urban-banished-immortal) | all | 246 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/43734417289/artifacts/14174511568) | 2026-11-22T18:23:49Z |
-| [Warrior's Promise](https://freewebnovel.com/novel/warriors-promise) | all | 3336 | [Available](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/45647872647/artifacts/15040544723) | 2026-12-02T16:31:10Z |
+| [Warrior's Promise](https://freewebnovel.com/novel/warriors-promise) | all | 3336 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/45647872647/artifacts/15040544723) | 2026-12-02T16:31:10Z |
 
 ## NovelFull (314 novels)
 
@@ -51,7 +51,7 @@ Expired artifacts cannot be retrieved; such entries remain as history but will n
 |---|---|---:|---|---|
 | [12 Hours After](https://novelfull.com/12-hours-after.html) | all | 198 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/43734388839/artifacts/14171010402) | 2026-11-22T16:39:40Z |
 | [48 Hours a Day](https://novelfull.com/48-hours-a-day.html) | all | 1449 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/43819213500/artifacts/14206459587) | 2026-11-27T13:14:44Z |
-| [A Record of a Mortal’s Journey to Immortality](https://novelfull.com/a-record-of-a-mortals-journey-to-immortality.html) | all | 2455 | [Available](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/45249399799/artifacts/14860477386) | 2026-11-30T20:41:41Z |
+| [A Record of a Mortal’s Journey to Immortality](https://novelfull.com/a-record-of-a-mortals-journey-to-immortality.html) | all | 2455 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/45249399799/artifacts/14860477386) | 2026-11-30T20:41:41Z |
 | [A Will Eternal](https://novelfull.com/a-will-eternal.html) | all | 1315 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44365259574/artifacts/14458662644) | 2026-11-25T18:28:17Z |
 | [Abe the Wizard](https://novelfull.com/abe-the-wizard.html) | all | 1512 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/42393126629/artifacts/13592251409) | 2026-11-14T21:53:01Z |
 | [Adorable Treasured Fox: Divine Doctor Mother Overturning The Heavens!](https://novelfull.com/adorable-treasured-fox-divine-doctor-mother-overturning-the-heavens.html) | all | 2030 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44425947238/artifacts/14486687001) | 2026-11-26T00:40:31Z |
@@ -75,7 +75,7 @@ Expired artifacts cannot be retrieved; such entries remain as history but will n
 | [Birth of the Demonic Sword](https://novelfull.com/birth-of-the-demonic-sword.html) | all | 2364 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44384968692/artifacts/14469218665) | 2026-11-25T20:42:59Z |
 | [Black Bellied Belle: Demon Lord, Bite the Bait Please](https://novelfull.com/black-bellied-belle-demon-lord-bite-the-bait-please.html) | all | 1074 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/43734388839/artifacts/14186577524) | 2026-11-22T23:53:13Z |
 | [Black Iron’s Glory](https://novelfull.com/black-irons-glory.html) | all | 593 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/43734388839/artifacts/14233217365) | 2026-11-23T14:08:17Z |
-| [Bringing the Nation's Husband Home](https://novelfull.com/bringing-the-nations-husband-home.html) | all | 973 | [Available](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/45249399799/artifacts/14859028131) | 2026-11-30T20:28:17Z |
+| [Bringing the Nation's Husband Home](https://novelfull.com/bringing-the-nations-husband-home.html) | all | 973 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/45249399799/artifacts/14859028131) | 2026-11-30T20:28:17Z |
 | [Can’t Take My Eyes Off You](https://novelfull.com/cant-take-my-eyes-off-you.html) | all | 2351 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44384968692/artifacts/14467248666) | 2026-11-25T20:19:47Z |
 | [Castle of Black Iron](https://novelfull.com/castle-of-black-iron.html) | all | 2014 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44385661877/artifacts/14468470711) | 2026-11-25T20:23:43Z |
 | [Chaotic Lightning Cultivation](https://novelfull.com/chaotic-lightning-cultivation.html) | all | 293 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/43734388839/artifacts/14241748246) | 2026-11-23T16:05:32Z |
@@ -108,7 +108,7 @@ Expired artifacts cannot be retrieved; such entries remain as history but will n
 | [Emperor’s Domination](https://novelfull.com/emperors-domination.html) | all | 7212 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/42513475192/artifacts/13657994600) | 2026-11-16T08:16:29Z |
 | [Enchantress Amongst Alchemists: Ghost King’s Wife](https://novelfull.com/enchantress-amongst-alchemists-ghost-kings-wife.html) | all | 1195 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44433291468/artifacts/14490233466) | 2026-11-26T02:00:44Z |
 | [Era of Castles: Starting with 99 Dragon Eggs](https://novelfull.com/era-of-castles-starting-with-99-dragon-eggs.html) | all | 485 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44394387715/artifacts/14472997436) | 2026-11-25T21:35:00Z |
-| [Eternal Reverence](https://novelfull.com/eternal-reverence.html) | all | 1019 | [Available](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/45252831663/artifacts/14862281066) | 2026-11-30T20:49:39Z |
+| [Eternal Reverence](https://novelfull.com/eternal-reverence.html) | all | 1019 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/45252831663/artifacts/14862281066) | 2026-11-30T20:49:39Z |
 | [Everyone Else is a Returnee](https://novelfull.com/everyone-else-is-a-returnee.html) | all | 355 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/43734393507/artifacts/14203215661) | 2026-11-23T06:30:20Z |
 | [Everyone Has Four Skills](https://novelfull.com/everyone-has-four-skills.html) | all | 615 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/42513475192/artifacts/13653765829) | 2026-11-16T06:13:54Z |
 | [Evil Emperor’s Poisonous Consort: Divine Doctor Young Miss](https://novelfull.com/evil-emperors-poisonous-consort-divine-doctor-young-miss.html) | all | 941 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44433291468/artifacts/14489879318) | 2026-11-26T01:54:01Z |
@@ -181,7 +181,7 @@ Expired artifacts cannot be retrieved; such entries remain as history but will n
 | [King of Gods](https://novelfull.com/king-of-gods.html) | all | 1585 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/42513431015/artifacts/13652875528) | 2026-11-16T05:44:28Z |
 | [Last Wish System](https://novelfull.com/last-wish-system.html) | all | 1137 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44420098027/artifacts/14482083981) | 2026-11-25T23:45:41Z |
 | [Legend of Ling Tian](https://novelfull.com/legend-of-ling-tian.html) | all | 713 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/42513431015/artifacts/13655317054) | 2026-11-16T06:57:51Z |
-| [Legend of the Mythological Genes](https://novelfull.com/legend-of-the-mythological-genes.html) | all | 520 | [Available](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/45252831663/artifacts/14859954689) | 2026-11-30T20:42:10Z |
+| [Legend of the Mythological Genes](https://novelfull.com/legend-of-the-mythological-genes.html) | all | 520 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/45252831663/artifacts/14859954689) | 2026-11-30T20:42:10Z |
 | [Legendary Armament Canon](https://novelfull.com/legendary-armament-canon.html) | all | 1506 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44442121142/artifacts/14492806257) | 2026-11-26T02:24:43Z |
 | [Let Me Game in Peace](https://novelfull.com/let-me-game-in-peace.html) | all | 1905 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44420472250/artifacts/14484940209) | 2026-11-26T00:03:10Z |
 | [Leveling Up And Becoming Undefeatable](https://novelfull.com/leveling-up-and-becoming-undefeatable.html) | all | 1377 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44781304939/artifacts/14656327563) | 2026-11-27T18:16:06Z |
@@ -254,7 +254,7 @@ Expired artifacts cannot be retrieved; such entries remain as history but will n
 | [Rebirth of the Thief Who Roamed the World](https://novelfull.com/rebirth-of-the-thief-who-roamed-the-world.html) | all | 995 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/42513372924/artifacts/13644082254) | 2026-11-16T02:00:29Z |
 | [Rebirth Of The Urban Immortal Cultivator](https://novelfull.com/rebirth-of-the-urban-immortal-cultivator.html) | all | 1207 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/43734404117/artifacts/14225276958) | 2026-11-23T12:22:03Z |
 | [Rebirth: How a Loser Became a Prince Charming](https://novelfull.com/rebirth-how-a-loser-became-a-prince-charming.html) | all | 1009 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/42513372924/artifacts/13644466550) | 2026-11-16T02:00:06Z |
-| [Reborn at Boot Camp: General, Don’t Mess Around!](https://novelfull.com/reborn-at-boot-camp-general-dont-mess-around.html) | all | 5593 | [Available](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/45252831663/artifacts/14869344150) | 2026-11-30T22:58:07Z |
+| [Reborn at Boot Camp: General, Don’t Mess Around!](https://novelfull.com/reborn-at-boot-camp-general-dont-mess-around.html) | all | 5593 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/45252831663/artifacts/14869344150) | 2026-11-30T22:58:07Z |
 | [Red Envelope Group of the Three Realms](https://novelfull.com/red-envelope-group-of-the-three-realms.html) | all | 4889 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44472607680/artifacts/14506089793) | 2026-11-26T07:07:37Z |
 | [Refining the Mountains and Rivers](https://novelfull.com/refining-the-mountains-and-rivers.html) | all | 2203 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/42513372924/artifacts/13651824997) | 2026-11-16T05:40:38Z |
 | [Reincarnated As A Baby? My Cry Is A Dragon Roar!](https://novelfull.com/reincarnated-as-a-baby-my-cry-is-a-dragon-roar.html) | all | 505 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/43734404117/artifacts/14227187773) | 2026-11-23T12:59:45Z |
@@ -294,7 +294,7 @@ Expired artifacts cannot be retrieved; such entries remain as history but will n
 | [Tales of Herding Gods](https://novelfull.com/tales-of-herding-gods.html) | all | 1842 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44477964147/artifacts/14508362062) | 2026-11-26T07:40:01Z |
 | [Talisman Emperor](https://novelfull.com/talisman-emperor.html) | all | 2251 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/42513348683/artifacts/13652776298) | 2026-11-16T05:44:35Z |
 | [Taming Master](https://novelfull.com/taming-master.html) | all | 599 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44477964147/artifacts/14509700161) | 2026-11-26T07:52:55Z |
-| [Tensei Shitara Slime Datta Ken (WN)](https://novelfull.com/tensei-shitara-slime-datta-ken-wn.html) | all | 417 | [Available](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/45252831663/artifacts/14863867186) | 2026-11-30T21:24:03Z |
+| [Tensei Shitara Slime Datta Ken (WN)](https://novelfull.com/tensei-shitara-slime-datta-ken-wn.html) | all | 417 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/45252831663/artifacts/14863867186) | 2026-11-30T21:24:03Z |
 | [Terror Infinity](https://novelfull.com/terror-infinity.html) | all | 829 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44479280337/artifacts/14510016793) | 2026-11-26T08:04:12Z |
 | [The Amber Sword](https://novelfull.com/the-amber-sword.html) | all | 876 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/43734410920/artifacts/14224943698) | 2026-11-23T12:27:42Z |
 | [The Avalon Of Five Elements](https://novelfull.com/the-avalon-of-five-elements.html) | all | 715 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44452173627/artifacts/14495964574) | 2026-11-26T03:53:54Z |
@@ -366,7 +366,7 @@ Expired artifacts cannot be retrieved; such entries remain as history but will n
 | [Zhan Long](https://novelfull.com/zhan-long.html) | all | 1395 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44497656162/artifacts/14521375062) | 2026-11-26T10:37:34Z |
 | [Zhanxian](https://novelfull.com/zhanxian.html) | all | 1187 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/44497656162/artifacts/14518591797) | 2026-11-26T10:16:40Z |
 
-## ReadNovelFull (9 novels)
+## ReadNovelFull (10 novels)
 
 | Novel | Range | Chapters | Artifact | Expiry (UTC) |
 |---|---|---:|---|---|
@@ -374,9 +374,10 @@ Expired artifacts cannot be retrieved; such entries remain as history but will n
 | [Beast Piercing The Heavens](https://readnovelfull.com/beast-piercing-the-heavens-v1.html) | all | 218 | [Available](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/46175271026/artifacts/15275676680) | 2026-12-05T18:27:00Z |
 | [Doom Lord](https://readnovelfull.com/doom-lord-v1.html) | all | 155 | [Available](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/45837013390/artifacts/15125588474) | 2026-12-03T14:20:52Z |
 | [Girl, I'll Teach You Cultivation](https://readnovelfull.com/girl-ill-teach-you-cultivation-v1.html) | all | 283 | [Available](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/45837055424/artifacts/15125429169) | 2026-12-03T14:23:01Z |
+| [Hogwarts: I Am Such a Model Wizard](https://readnovelfull.com/hogwarts-i-am-such-a-model-wizard.html) | all | 1004 | [Available](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/46963086168/artifacts/15651996508) | 2026-12-09T20:39:29Z |
 | [I'm in Hollywood](https://readnovelfull.com/im-in-hollywood-v1.html) | 1-295 | 295 | [Available](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/46006246237/artifacts/15202138145) | 2026-12-04T13:28:21Z |
 | [My Hidden Wife is Sweet](https://readnovelfull.com/my-hidden-wife-is-sweet-v1.html) | all | 1820 | [Available](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/45837055424/artifacts/15128387650) | 2026-12-03T14:48:44Z |
-| [Omega Summoner](https://readnovelfull.com/omega-summoner.html) | all | 3089 | [Available](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/45445777486/artifacts/15036797100) | 2026-12-02T15:25:51Z |
+| [Omega Summoner](https://readnovelfull.com/omega-summoner.html) | all | 3089 | [Expired](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/45445777486/artifacts/15036797100) | 2026-12-02T15:25:51Z |
 | [The Alchemist God](https://readnovelfull.com/the-alchemist-god.html) | all | 227 | [Available](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/45837055424/artifacts/15128403941) | 2026-12-03T14:55:42Z |
 | [World Domination System](https://readnovelfull.com/world-domination-system-v1.html) | all | 1168 | [Available](https://github.com/RichardDaffern/Novel-Retriever/actions/runs/46175271026/artifacts/15300380815) | 2026-12-06T06:58:57Z |
 
