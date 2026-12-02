@@ -432,3 +432,35 @@ class ReadNovelFullTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ModelWizardFinalNoteTests(unittest.TestCase):
+    def test_exact_note_is_last_and_numbered_chapters_remain_mandatory(self):
+        from tools.readnovelfull_source import MODEL_WIZARD_BOOK, MODEL_WIZARD_NOTE, MODEL_WIZARD_NOTE_LABEL
+        prefix = "/hogwarts-i-am-such-a-model-wizard/"
+        first = f'<li><a href="{prefix}chapter-1.html">Chapter 1</a></li>'
+        second = f'<li><a href="{prefix}chapter-2.html">Chapter 2</a></li>'
+        note = f'<li><a href="{MODEL_WIZARD_NOTE}">Note: Original Author\'s Final Thoughts</a></li>'
+        wrap = lambda entries: '<ul class="list-chapter">' + entries + '</ul>'
+        rows = chapter_index(wrap(note + second + first), MODEL_WIZARD_BOOK)
+        self.assertEqual([r["position"] for r in rows], [1, 2, 3])
+        self.assertEqual([r["chapter_number"] for r in rows], [1, 2, 3])
+        self.assertTrue(rows[-1]["url"].endswith(MODEL_WIZARD_NOTE))
+        self.assertEqual(rows[-1]["printed_label"], MODEL_WIZARD_NOTE_LABEL)
+        page = '<h2>Note: Original Author’s Final Thoughts</h2><div id="chr-content"><p>' + TEXT + '</p></div>'
+        self.assertEqual(extract_chapter(page, number=3, title=rows[-1]["title"],
+                                        printed_label=MODEL_WIZARD_NOTE_LABEL)["text"], TEXT.strip())
+        with self.assertRaisesRegex(SourceError, "final thoughts heading"):
+            extract_chapter(html_chapter(3), number=3, title=rows[-1]["title"],
+                            printed_label=MODEL_WIZARD_NOTE_LABEL)
+        for bad in (note + second, note + note + first + second,
+                    first + second + note.replace("final-thoughts", "unverified-note"),
+                    first + second + note.replace("Final Thoughts", "Other Note")):
+            with self.subTest(bad=bad), self.assertRaises(SourceError):
+                chapter_index(wrap(bad), MODEL_WIZARD_BOOK)
+        with self.assertRaises(SourceError):
+            chapter_index(wrap(first + second + note), BOOK)
+        with self.assertRaises(SourceError):
+            validate_chapter_url("https://readnovelfull.com" + MODEL_WIZARD_NOTE + "?x=1")
+        with self.assertRaises(SourceError):
+            validate_chapter_url("https://readnovelfull.com" + MODEL_WIZARD_NOTE, book_prefix="different-book")
