@@ -31,6 +31,21 @@ def mock_book(root: Path, url: str, title: str) -> Path:
 
 
 class PublishRegistryTests(unittest.TestCase):
+    def test_actual_expiry_is_read_from_matching_live_artifact(self):
+        from tools.publish_registry import actual_artifact_expiry
+        data = {"id": 456, "workflow_run": {"id": 123}, "expired": False,
+                "expires_at": "2099-03-02T20:25:12Z"}
+        with patch("tools.publish_registry.run_command") as command:
+            command.return_value.stdout = json.dumps(data)
+            self.assertEqual(actual_artifact_expiry("owner/repo", "123", "456"),
+                             data["expires_at"])
+            with self.assertRaises(ValueError):
+                actual_artifact_expiry("owner/repo", "124", "456")
+            data["expired"] = True
+            command.return_value.stdout = json.dumps(data)
+            with self.assertRaises(ValueError):
+                actual_artifact_expiry("owner/repo", "123", "456")
+
     def test_concurrent_novel_branches_have_distinct_names(self):
         self.assertNotEqual(branch_for(URL_A, "123"), branch_for(URL_B, "123"))
         self.assertNotEqual(branch_for(URL_A, "123"), branch_for(URL_A, "124"))
@@ -44,7 +59,7 @@ class PublishRegistryTests(unittest.TestCase):
             novel_b = mock_book(root / "downloads-b", URL_B, "Story B")
             a = register_on_current_base(
                 URL_A, "1-1", novel_a, "123", "456", ARTIFACT,
-                registry, markdown,
+                registry, markdown, expires_at_utc="2099-03-02T20:25:12Z",
             )
             b = register_on_current_base(
                 URL_B, "1-1", novel_b, "124", "457", ARTIFACT,
@@ -54,6 +69,7 @@ class PublishRegistryTests(unittest.TestCase):
             self.assertTrue(b)
             data = json.loads(registry.read_text(encoding="utf-8"))
             self.assertEqual({novel["url"] for novel in data["novels"]}, {URL_A, URL_B})
+            self.assertIn("2099-03-02T20:25:12Z", markdown.read_text(encoding="utf-8"))
             self.assertIn("[Story A]", markdown.read_text(encoding="utf-8"))
             self.assertIn("[Story B]", markdown.read_text(encoding="utf-8"))
             self.assertFalse(register_on_current_base(

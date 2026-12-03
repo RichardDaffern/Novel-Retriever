@@ -10,6 +10,7 @@ Only the registry JSON and Markdown are committed, never EPUB or chapter text.
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -52,6 +53,7 @@ def register_on_current_base(
     artifact_id: str, artifact_url: str,
     registry_path: Path = Path("downloaded_novels.json"),
     markdown_path: Path = Path("DOWNLOADED_NOVELS.md"),
+    *, expires_at_utc: str | None = None,
 ) -> bool:
     """Rebuild one record on whatever revision of main has just been checked out.
 
@@ -65,9 +67,11 @@ def register_on_current_base(
                    and str(entry.get("artifact_id")) == artifact_id
                    for entry in novel.get("downloads", [])):
                 return False
-    record_download(
+    item = record_download(
         registry, url, chapter_range, downloads_dir, run_id, artifact_url, artifact_id
     )
+    if expires_at_utc is not None:
+        item["expires_at_utc"] = expires_at_utc
     write_registry(registry, registry_path, markdown_path)
     return True
 
@@ -75,7 +79,7 @@ def register_on_current_base(
 def publish(
     url: str, chapter_range: str, downloads_dir: Path, run_id: str,
     artifact_id: str, artifact_url: str, attempts: int = 6,
-    delay=time.sleep,
+    delay=time.sleep, *, expires_at_utc: str | None = None,
 ) -> str:
     if attempts < 1 or attempts > 20:
         raise ValueError("Retry attempts must be between 1 and 20")
@@ -97,7 +101,8 @@ def publish(
         run_command("git", "fetch", "origin", "main")
         run_command("git", "switch", "-C", branch, "origin/main")
         updated = register_on_current_base(
-            url, chapter_range, downloads_dir, run_id, artifact_id, artifact_url
+            url, chapter_range, downloads_dir, run_id, artifact_id, artifact_url,
+            expires_at_utc=expires_at_utc,
         )
         if not updated:
             print(f"Run {run_id} is already recorded on main.", flush=True)
@@ -170,6 +175,21 @@ def publish(
     )
 
 
+def actual_artifact_expiry(repo: str, run_id: str, artifact_id: str) -> str:
+    if not run_id.isdigit() or not artifact_id.isdigit():
+        raise ValueError("Invalid run or artifact ID")
+    raw = run_command("gh", "api", f"repos/{repo}/actions/artifacts/{artifact_id}")
+    artifact = json.loads(raw.stdout)
+    if (str(artifact.get("id")) != artifact_id
+            or str((artifact.get("workflow_run") or {}).get("id")) != run_id
+            or artifact.get("expired") is not False):
+        raise ValueError("Final artifact identity or availability could not be verified")
+    expiry = datetime.fromisoformat(artifact["expires_at"].replace("Z", "+00:00"))
+    if expiry.tzinfo is None or expiry <= datetime.now(timezone.utc):
+        raise ValueError("Final artifact expiry is invalid or already past")
+    return expiry.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", required=True)
@@ -181,9 +201,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--attempts", type=int, default=6)
     args = parser.parse_args(argv)
     try:
+        expiry = actual_artifact_expiry(os.environ["GITHUB_REPOSITORY"], args.run_id, args.artifact_id)
         publish(
             args.url, args.chapter_range, args.downloads_dir,
             args.run_id, args.artifact_id, args.artifact_url, args.attempts,
+            expires_at_utc=expiry,
         )
     except (ValueError, OSError, subprocess.SubprocessError, RegistryPublishError) as error:
         print(f"ERROR: {error}", file=sys.stderr, flush=True)
