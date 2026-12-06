@@ -16,7 +16,7 @@ The [6 December read-only audit](https://github.com/RichardDaffern/Novel-Retriev
 
 ## Security boundaries
 
-Download and assembly jobs are read-only; separate publishing jobs receive write permissions and retrieve only the current run's completed artefact outside the checkout. Cached batches and retry manifests require a completed main-branch workflow dispatch from this repository. Older unknown-provenance caches are ignored; no existing archive is deleted. All new registry entries require SHA-256 chapter checksums. Apply branch protection in GitHub settings; registry-only automated PRs may require manual merging under required-review rules. Never grant blanket bypass to download jobs.
+Download and assembly jobs are read-only; separate publishing jobs receive write permissions and retrieve only the current run's completed artefact outside the checkout. Cached batches and retry manifests require a completed main-branch workflow dispatch from this repository. Older unknown-provenance caches are ignored; no existing archive is deleted. All new registry entries require SHA-256 chapter checksums. Both dependency lockfiles contain SHA-256 distribution hashes; retain hashes when updating packages and review dependency updates in CI. Apply branch protection in GitHub settings; registry-only automated PRs may require manual merging under required-review rules. Never grant blanket bypass to download jobs.
 
 ## 1. System ownership and boundaries
 

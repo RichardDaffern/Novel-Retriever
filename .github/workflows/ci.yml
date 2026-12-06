@@ -25,33 +25,6 @@ permissions:
 
 jobs:
 
-  dependency-hash-inventory:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/fix/retriever-security-boundaries'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - name: Read pinned package distribution hashes from PyPI
-        run: |
-          python - <<'PY'
-          import json, re, urllib.request
-          from pathlib import Path
-          for path in (Path('requirements.lock'), Path('requirements-pdf.lock')):
-              for line in path.read_text().splitlines():
-                  m = re.fullmatch(r'([a-zA-Z0-9_-]+)==([a-zA-Z0-9_.+-]+)', line)
-                  if m:
-                      name, version = m.groups()
-                      with urllib.request.urlopen(f'https://pypi.org/pypi/{name}/{version}/json', timeout=20) as response:
-                          data = json.load(response)
-                      hashes = sorted({d['digests']['sha256'] for d in data['urls'] if not d.get('yanked')})
-                      if not hashes or any(not re.fullmatch(r'[a-f0-9]{64}', h) for h in hashes):
-                          raise ValueError('Invalid distribution hashes')
-                      print('LOCK_HASH', json.dumps([path.name, name, version, hashes]), flush=True)
-          PY
   security-audit:
     runs-on: ubuntu-latest
     timeout-minutes: 12

@@ -80,7 +80,6 @@ def already_available(registry: dict, url: str, chapter_range: str = "all",
                       now: datetime | None = None) -> bool:
     url = canonical_url(url)
     chapter_range = normalise_range(chapter_range if chapter_range != "all" else "")
-    require_file(metadata_path.parent / "source.epub", MAX_TOTAL_BYTES)
     now = now or datetime.now(timezone.utc)
     novel = next((book for book in registry["novels"] if canonical_url(book["url"]) == url), None)
     if not novel:
@@ -265,6 +264,7 @@ def record_download(registry: dict, url: str, chapter_range: str, downloads_dir:
         validate_full_chapter_count(registry, url, positions)
     if not (metadata_path.parent / "source.epub").is_file():
         raise ValueError("Missing source EPUB")
+    require_file(metadata_path.parent / "source.epub", MAX_TOTAL_BYTES)
     now = now or datetime.now(timezone.utc)
     novel = next((n for n in registry["novels"] if canonical_url(n["url"]) == url), None)
     if novel is None:

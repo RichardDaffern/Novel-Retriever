@@ -47,6 +47,10 @@ def read_member(archive: ZipFile, name: str, limit=MAX_TEXT_BYTES) -> bytes:
 
 
 def require_file(path: Path, limit: int) -> Path:
-    if path.is_symlink() or not path.is_file() or path.stat().st_size > limit:
-        raise ValueError("Missing, linked or oversized archive file")
+    if path.is_symlink():
+        raise ValueError("Linked archive file")
+    if not path.is_file():
+        raise FileNotFoundError("Missing archive file")
+    if path.stat().st_size > limit:
+        raise ValueError("Oversized archive file")
     return path
