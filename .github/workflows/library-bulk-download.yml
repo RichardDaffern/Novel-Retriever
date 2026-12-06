@@ -32,12 +32,12 @@ on:
         default: ''
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
   actions: read
 
 jobs:
   prepare:
+    if: github.repository == 'RichardDaffern/Novel-Retriever' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -54,7 +54,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          persist-credentials: false
+          ref: ${{ github.sha }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
@@ -103,6 +104,13 @@ jobs:
                   "chapter range blank and Force off."
               )
           PY
+
+      - name: Verify prior retry run provenance
+        if: ${{ inputs.retry_run_id != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RETRY_RUN_ID: ${{ inputs.retry_run_id }}
+        run: python -m tools.trusted_artifacts "$RETRY_RUN_ID" library-bulk-download.yml
 
       - name: Fetch previous small recovery manifest only
         if: ${{ inputs.retry_run_id != '' }}
@@ -242,7 +250,8 @@ jobs:
         if: always() && needs.prepare.result == 'success'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          persist-credentials: false
+          ref: ${{ github.sha }}
 
       # A successful run already publishes each completed book independently.
       # Download and repackage those large artefacts only after a child failure.

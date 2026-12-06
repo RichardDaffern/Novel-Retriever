@@ -22,6 +22,7 @@ from tools.novel_dedupe import consolidate
 import time
 from urllib.parse import urlsplit
 from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED, BadZipFile
+from tools.archive_safety import validate_zip, MAX_JSON_BYTES
 
 import requests
 
@@ -193,6 +194,7 @@ def check_archive(path: Path):
             raise ValueError("Artefact metadata is not an object")
         epub = archive.read(epubs[0])
         with ZipFile(__import__("io").BytesIO(epub)) as book:
+            validate_zip(book)
             if "mimetype" not in book.namelist() or "META-INF/container.xml" not in book.namelist():
                 raise ValueError("Embedded EPUB lacks required structure")
             if book.testzip() is not None:
@@ -201,12 +203,40 @@ def check_archive(path: Path):
         if chapter_manifest:
             if len(chapter_manifest) != 1:
                 raise ValueError("Ambiguous chapter manifest")
+            if chapter_manifest[0].file_size > MAX_JSON_BYTES:
+                raise ValueError("Chapter manifest exceeds size limit")
             chapters = json.loads(archive.read(chapter_manifest[0]))
             if not isinstance(chapters, list) or not chapters:
                 raise ValueError("Chapter manifest is incomplete")
+            prefix = chapter_manifest[0].filename.rsplit("/", 1)[0] + "/" if "/" in chapter_manifest[0].filename else ""
+            if len(chapters) != meta.get("chapter_count"):
+                raise ValueError("Chapter manifest count disagrees with metadata")
+            seen = set()
+            for row in chapters:
+                if not isinstance(row, dict):
+                    raise ValueError("Invalid chapter manifest row")
+                name = row.get("file", "")
+                checksum = row.get("sha256", "")
+                if (not isinstance(name, str) or not re.fullmatch(r"chapter_[A-Za-z0-9_-]+\.txt", name)
+                        or name.casefold() in seen or not isinstance(checksum, str)
+                        or not re.fullmatch(r"[a-fA-F0-9]{64}", checksum)):
+                    raise ValueError("Invalid or missing chapter SHA-256 or filename")
+                seen.add(name.casefold())
+                try:
+                    member = archive.getinfo(prefix + name)
+                except KeyError as exc:
+                    raise ValueError("Missing chapter file") from exc
+                if member.file_size == 0 or member.file_size > 8 * 1024 * 1024:
+                    raise ValueError("Chapter is empty or exceeds size limit")
+                digest = hashlib.sha256()
+                with archive.open(member) as stream:
+                    for block in iter(lambda: stream.read(1024 * 1024), b""):
+                        digest.update(block)
+                if digest.hexdigest() != checksum.lower():
+                    raise ValueError("Chapter checksum mismatch")
             chapter_count = len(chapters)
         else:
-            chapter_count = meta.get("chapter_count")
+            raise ValueError("Missing verified chapter manifest")
         return meta, chapter_count
 
 

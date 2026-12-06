@@ -14,6 +14,7 @@ import tempfile
 from urllib.parse import urlsplit
 from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile
+from tools.archive_safety import validate_zip, require_file, MAX_TEXT_BYTES, MAX_JSON_BYTES
 
 SUFFIX = " | Free Web Novel"
 NCX = "{http://www.daisy.org/z3986/2005/ncx/}"
@@ -72,10 +73,10 @@ def _audit_book(book: Path, rows: list[dict] | None = None) -> dict:
     guessing at chapter identities. No prose or title text is logged.
     """
     if rows is None:
-        metadata = json.loads((book / "metadata.json").read_text(encoding="utf-8"))
+        metadata = json.loads(require_file(book / "metadata.json", MAX_JSON_BYTES).read_text(encoding="utf-8"))
         if not is_freewebnovel(metadata["source_url"]):
             raise ValueError("Not a FreeWebNovel archive")
-        rows = json.loads((book / "chapters.json").read_text(encoding="utf-8"))
+        rows = json.loads(require_file(book / "chapters.json", MAX_JSON_BYTES).read_text(encoding="utf-8"))
         if metadata["chapter_count"] != len(rows):
             raise ValueError("FreeWebNovel chapter count mismatch")
     if not rows:
@@ -89,6 +90,7 @@ def _audit_book(book: Path, rows: list[dict] | None = None) -> dict:
         raise ValueError("Duplicate FreeWebNovel chapter file")
     affected = []
     with ZipFile(book / "source.epub") as archive:
+        validate_zip(archive)
         names = archive.namelist()
         if len(names) != len(set(names)):
             raise ValueError("Duplicate EPUB members")
@@ -102,7 +104,7 @@ def _audit_book(book: Path, rows: list[dict] | None = None) -> dict:
                     or (book / name).is_symlink() or row["chapter_number"] != row["position"]):
                 raise ValueError("Invalid FreeWebNovel chapter identity")
             title = row["title"]
-            normalise_row(row, (book / name).read_bytes())
+            normalise_row(row, require_file(book / name, MAX_TEXT_BYTES).read_bytes())
             member = f"chap{i:06d}.xhtml"
             content = point.find(f"{NCX}content")
             if content is None or content.get("src") != member:

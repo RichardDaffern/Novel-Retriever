@@ -36,8 +36,7 @@ on:
         default: false
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
   actions: read
 
 # Same-book requests queue; distinct series can run independently.
@@ -48,12 +47,18 @@ concurrency:
 
 jobs:
   download:
+    if: github.repository == 'RichardDaffern/Novel-Retriever' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      artifact_url: ${{ steps.upload.outputs.artifact-url }}
+      source_url: ${{ steps.source.outputs.url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          persist-credentials: false
+          ref: ${{ github.sha }}
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -146,12 +151,34 @@ jobs:
           if-no-files-found: error
           compression-level: 6
 
+  publish-registry:
+    needs: download
+    if: github.repository == 'RichardDaffern/Novel-Retriever' && github.ref == 'refs/heads/main' && needs.download.outputs.artifact_id != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: true
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Retrieve only this job's completed archive outside the code checkout
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ needs.download.outputs.artifact_id }}
+          path: ${{ runner.temp }}/registry-input
+
       - name: Update metadata-only download registry
-        if: steps.registry.outputs.skip != 'true'
         env:
-          NOVEL_URL: ${{ steps.source.outputs.url }}
-          ARTIFACT_ID: ${{ steps.upload.outputs.artifact-id }}
-          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+          NOVEL_URL: ${{ needs.download.outputs.source_url }}
+          ARTIFACT_ID: ${{ needs.download.outputs.artifact_id }}
+          ARTIFACT_URL: ${{ needs.download.outputs.artifact_url }}
           GH_TOKEN: ${{ github.token }}
         run: |
           python -u -m tools.publish_registry \
@@ -159,4 +186,4 @@ jobs:
             --run-id "$GITHUB_RUN_ID" \
             --artifact-id "$ARTIFACT_ID" \
             --artifact-url "$ARTIFACT_URL" \
-            --downloads-dir downloads
+            --downloads-dir "$RUNNER_TEMP/registry-input"

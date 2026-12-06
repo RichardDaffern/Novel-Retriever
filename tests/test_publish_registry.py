@@ -1,6 +1,7 @@
 """Offline tests for concurrent download registry publication."""
 
 from pathlib import Path
+from hashlib import sha256
 from tempfile import TemporaryDirectory
 import json
 import subprocess
@@ -25,7 +26,8 @@ def mock_book(root: Path, url: str, title: str) -> Path:
         "title": title, "author": "Test", "source_url": url, "chapter_count": 1,
     }), encoding="utf-8")
     (folder / "chapters.json").write_text(json.dumps([
-        {"position": 1, "file": "chapter_0001.txt"},
+        {"position": 1, "file": "chapter_0001.txt",
+         "sha256": sha256((folder / "chapter_0001.txt").read_bytes()).hexdigest()},
     ]), encoding="utf-8")
     return folder
 

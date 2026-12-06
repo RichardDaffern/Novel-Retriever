@@ -4,6 +4,8 @@ Changes listed here are **operational/documentation milestones**, not a full com
 
 ## 6 December 2026
 
+- Security: isolate repository-write credentials in dedicated registry-publishing jobs, disable persisted credentials elsewhere, constrain prior artefact reuse to trusted main-branch dispatches, protect cover network connections against private DNS resolution, bound ZIP/EPUB and manifest reads, and require chapter hashes for new registry records. Runtime and PDF lockfiles now enforce distribution SHA-256 hashes.
+
 - FreeWebNovel: remove the exact trailing ` | Free Web Novel` from chapter titles at extraction, including fallback labels; verify TXT headers, manifest hashes, EPUB NCX and XHTML title/heading for every chapter. Reused generated ranges and older checkpoints are normalised without changing prose, source metadata or covers. Existing immutable Actions archives need a separate verified offline correction if affected.
 
 ## 21 November 2026
