@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from io import BytesIO
 import ipaddress
+import socket
+from http.client import HTTPSConnection
 import os
 from pathlib import Path
 import posixpath
@@ -16,7 +18,8 @@ import re
 import tempfile
 from urllib.error import HTTPError, URLError
 from urllib.parse import unquote, urljoin, urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, HTTPSHandler, ProxyHandler, Request, build_opener
+from tools.archive_safety import validate_zip, read_member
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
@@ -79,6 +82,40 @@ def validate_book_url(url: str) -> str:
     return url
 
 
+def connect_public(address, timeout=socket._GLOBAL_DEFAULT_TIMEOUT, source_address=None):
+    """Resolve once and connect to an approved numeric address; no DNS rebind."""
+    host, port = address
+    candidates = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    if not candidates or any(not ipaddress.ip_address(item[4][0]).is_global
+                             for item in candidates):
+        raise CoverError("Image host resolves to a non-public address")
+    last_error = None
+    for family, kind, proto, _, sockaddr in candidates:
+        connection = socket.socket(family, kind, proto)
+        try:
+            if timeout is not socket._GLOBAL_DEFAULT_TIMEOUT:
+                connection.settimeout(timeout)
+            if source_address:
+                connection.bind(source_address)
+            connection.connect(sockaddr)
+            return connection
+        except OSError as exc:
+            last_error = exc
+            connection.close()
+    raise last_error or CoverError("No public image endpoint reachable")
+
+
+class PublicHTTPSConnection(HTTPSConnection):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._create_connection = connect_public
+
+
+class PublicHTTPSHandler(HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(PublicHTTPSConnection, req, context=self._context)
+
+
 class SafeImageRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         validate_public_url(newurl)
@@ -95,7 +132,7 @@ def fetch_html(url: str) -> str:
         def redirect_request(self, req, fp, code, msg, headers, newurl):
             raise CoverError("Book page redirected; stopped")
 
-    opener = build_opener(NoPageRedirect())
+    opener = build_opener(ProxyHandler({}), PublicHTTPSHandler(), NoPageRedirect())
     try:
         with opener.open(Request(url, headers={
             "User-Agent": "NovelLibraryCoverFetcher/1.0"
@@ -171,7 +208,7 @@ def fetch_image(url: str, referer: str = "") -> bytes:
         validate_book_url(referer)
         headers["Referer"] = referer
     try:
-        opener = build_opener(SafeImageRedirect())
+        opener = build_opener(ProxyHandler({}), PublicHTTPSHandler(), SafeImageRedirect())
         with opener.open(Request(url, headers=headers), timeout=20) as response:
             if response.headers.get("cf-mitigated", "").lower() == "challenge":
                 raise CoverError("Image endpoint returned an access challenge")
@@ -239,12 +276,13 @@ def extract_epub_cover(epub_path: Path) -> tuple[bytes, str] | None:
     Fallback: an image manifest entry with 'cover' in its ID or basename.
     """
     with ZipFile(epub_path) as archive:
-        container = ET.fromstring(archive.read("META-INF/container.xml"))
+        validate_zip(archive)
+        container = ET.fromstring(read_member(archive, "META-INF/container.xml"))
         rootfile = next((x for x in container.iter() if x.tag.endswith("rootfile")), None)
         if rootfile is None or not rootfile.get("full-path"):
             raise CoverError("EPUB package path not found")
         package_path = rootfile.get("full-path")
-        package = ET.fromstring(archive.read(package_path))
+        package = ET.fromstring(read_member(archive, package_path))
         cover_id = ""
         for tag in package.iter():
             if tag.tag.rsplit("}", 1)[-1] == "meta":

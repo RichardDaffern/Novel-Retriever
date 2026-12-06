@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile
+from tools.archive_safety import validate_zip, read_member
 
 STATUS = {"completed": "Completed", "complete": "Completed",
           "in-progress": "Ongoing", "in progress": "Ongoing", "ongoing": "Ongoing"}
@@ -64,7 +65,8 @@ def source_metadata_from_package(package: ET.Element) -> dict:
 def read_source_metadata(epub_path: Path) -> dict:
     """Read package metadata without loading any chapter bodies or image data."""
     with ZipFile(epub_path) as archive:
-        root = ET.fromstring(archive.read("META-INF/container.xml"))
+        validate_zip(archive)
+        root = ET.fromstring(read_member(archive, "META-INF/container.xml"))
         rootfile = next((node for node in root.iter() if node.tag.endswith("rootfile")), None)
         package_path = rootfile.get("full-path") if rootfile is not None else None
         if not package_path or package_path.startswith(("/", "../")) or ".." in package_path.split("/"):

@@ -80,6 +80,7 @@ def already_available(registry: dict, url: str, chapter_range: str = "all",
                       now: datetime | None = None) -> bool:
     url = canonical_url(url)
     chapter_range = normalise_range(chapter_range if chapter_range != "all" else "")
+    require_file(metadata_path.parent / "source.epub", MAX_TOTAL_BYTES)
     now = now or datetime.now(timezone.utc)
     novel = next((book for book in registry["novels"] if canonical_url(book["url"]) == url), None)
     if not novel:
@@ -213,8 +214,11 @@ def record_download(registry: dict, url: str, chapter_range: str, downloads_dir:
     if len(files) != 1:
         raise ValueError(f"Expected exactly one metadata.json under {downloads_dir}, found {len(files)}")
     metadata_path = files[0]
-    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
-    rows = json.loads((metadata_path.parent / "chapters.json").read_text(encoding="utf-8"))
+    from tools.archive_safety import require_file, MAX_JSON_BYTES, MAX_TEXT_BYTES, MAX_TOTAL_BYTES
+    if metadata_path.parent.is_symlink():
+        raise ValueError("Linked novel folder")
+    metadata = json.loads(require_file(metadata_path, MAX_JSON_BYTES).read_text(encoding="utf-8"))
+    rows = json.loads(require_file(metadata_path.parent / "chapters.json", MAX_JSON_BYTES).read_text(encoding="utf-8"))
     if canonical_url(metadata["source_url"]) != url:
         raise ValueError("Source URL in downloaded EPUB metadata differs from requested URL")
     if not isinstance(rows, list) or not rows or len(rows) != metadata.get("chapter_count"):
@@ -225,6 +229,7 @@ def record_download(registry: dict, url: str, chapter_range: str, downloads_dir:
         if [item.get("position") for item in rows] != expected:
             raise ValueError("Chapter positions do not cover the requested inclusive range")
     positions = []
+    seen_files = set()
     for item in rows:
         if not isinstance(item, dict) or type(item.get("position")) is not int:
             raise ValueError("Invalid chapter position in manifest")
@@ -233,10 +238,16 @@ def record_download(registry: dict, url: str, chapter_range: str, downloads_dir:
         if not isinstance(filename, str) or not re.fullmatch(
                 r"chapter_[A-Za-z0-9_-]+\.txt", filename):
             raise ValueError("Invalid chapter filename in manifest")
+        if filename.casefold() in seen_files:
+            raise ValueError("Duplicate chapter filename")
+        seen_files.add(filename.casefold())
         chapter = metadata_path.parent / filename
         if not chapter.is_file():
             raise ValueError(f"Missing chapter file {filename}")
+        require_file(chapter, MAX_TEXT_BYTES)
         expected_hash = item.get("sha256")
+        if expected_hash is None:
+            raise ValueError("Missing chapter SHA-256")
         if expected_hash is not None:
             if not isinstance(expected_hash, str) or not re.fullmatch(
                     r"[a-fA-F0-9]{64}", expected_hash):

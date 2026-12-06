@@ -72,12 +72,13 @@ def validate_url(value: str) -> str:
 
 
 def _epub_package(archive: zipfile.ZipFile) -> tuple[str, ET.Element]:
-    container = ET.fromstring(archive.read("META-INF/container.xml"))
+    from tools.archive_safety import read_member
+    container = ET.fromstring(read_member(archive, "META-INF/container.xml"))
     rootfile = next((n for n in container.iter() if n.tag.endswith("rootfile")), None)
     if rootfile is None or not rootfile.get("full-path"):
         raise ValueError("EPUB missing package document")
     package_path = rootfile.attrib["full-path"]
-    return package_path, ET.fromstring(archive.read(package_path))
+    return package_path, ET.fromstring(read_member(archive, package_path))
 
 
 def _first_text(package: ET.Element, tag: str) -> str:
@@ -89,7 +90,9 @@ def _first_text(package: ET.Element, tag: str) -> str:
 
 def epub_chapters(epub_path: Path) -> tuple[dict, list[dict]]:
     """Read an EPUB in its declared spine order (without network access)."""
+    from tools.archive_safety import validate_zip, read_member
     with zipfile.ZipFile(epub_path) as archive:
+        validate_zip(archive)
         package_path, package = _epub_package(archive)
         book = {
             "title": _first_text(package, "title"),
@@ -139,7 +142,7 @@ def epub_chapters(epub_path: Path) -> tuple[dict, list[dict]]:
             path = posixpath.normpath(posixpath.join(directory, unquote(item["href"].split("#")[0])))
             if path.startswith("../") or path.startswith("/"):
                 raise ValueError("Unsafe path inside EPUB")
-            soup = BeautifulSoup(archive.read(path), "html.parser")
+            soup = BeautifulSoup(read_member(archive, path), "html.parser")
             body = soup.find("body")
             if body is None:
                 continue

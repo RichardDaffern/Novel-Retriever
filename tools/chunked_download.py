@@ -22,6 +22,8 @@ import tempfile
 import uuid
 from urllib.parse import urlsplit
 import zipfile
+from tools.archive_safety import require_file, MAX_JSON_BYTES, MAX_TEXT_BYTES, MAX_TOTAL_BYTES
+from tools.trusted_artifacts import verify_run, REPOSITORY
 from tools.epub_source_metadata import clean_genres, read_source_metadata
 from tools.freewebnovel_titles import is_freewebnovel, audit_book, normalise_row, repair_generated_book, require_clean
 
@@ -135,48 +137,58 @@ def _source_key(url: str) -> str:
 
 
 def validate_piece(folder: Path, url: str, key: str, first: int, last: int) -> dict:
-    manifest = json.loads(_manifest_file(folder).read_text(encoding="utf-8"))
+    if folder.is_symlink() or (folder / "book").is_symlink():
+        raise ValueError("Linked chapter batch directory")
+    manifest = json.loads(require_file(_manifest_file(folder), MAX_JSON_BYTES).read_text(encoding="utf-8"))
     if (manifest.get("version") != 1 or manifest.get("url") != _source_key(url)
             or manifest.get("key") != key or manifest.get("start") != first
             or manifest.get("end") != last):
         raise ValueError(f"Incorrect chapter batch identity: {folder}")
     book_dir = folder / "book"
-    metadata = json.loads((book_dir / "metadata.json").read_text(encoding="utf-8"))
+    metadata = json.loads(require_file(book_dir / "metadata.json", MAX_JSON_BYTES).read_text(encoding="utf-8"))
     if _source_key(metadata.get("source_url", "")) != _source_key(url):
         raise ValueError("Chapter batch belongs to a different source URL")
-    rows = json.loads((book_dir / "chapters.json").read_text(encoding="utf-8"))
+    rows = json.loads(require_file(book_dir / "chapters.json", MAX_JSON_BYTES).read_text(encoding="utf-8"))
     expected = list(range(first, last + 1))
     if [x.get("position") for x in rows] != expected:
         raise ValueError(f"Incomplete chapter batch {first}-{last}")
     if len(rows) != metadata.get("chapter_count"):
         raise ValueError("Chapter batch manifest and metadata counts differ")
-    if not (book_dir / "source.epub").is_file():
-        raise ValueError("Missing source EPUB in chapter batch")
+    require_file(book_dir / "source.epub", MAX_TOTAL_BYTES)
     cover_name = metadata.get("cover_image")
     if cover_name:
         if cover_name not in ("cover.jpg", "cover.png"):
             raise ValueError("Invalid cover filename in chapter batch metadata")
         cover_path = book_dir / cover_name
-        if not cover_path.is_file() or cover_path.stat().st_size > 8 * 1024 * 1024:
+        if cover_path.is_symlink() or not cover_path.is_file() or cover_path.stat().st_size > 8 * 1024 * 1024:
             raise ValueError("Missing or oversized chapter-batch cover image")
         from tools.novel_covers import validate_image
         data, extension = validate_image(cover_path.read_bytes())
         if extension != cover_path.suffix.lower():
             raise ValueError("Cover file extension does not match its format")
+    seen = set()
     for row in rows:
         name = row.get("file", "")
-        if not name or Path(name).name != name:
+        if not isinstance(name, str) or not re.fullmatch(r"chapter_[A-Za-z0-9_-]+\.txt", name) or name.casefold() in seen:
             raise ValueError("Unsafe chapter filename in chapter batch")
-        chapter_file = book_dir / name
+        seen.add(name.casefold())
+        chapter_file = require_file(book_dir / name, MAX_TEXT_BYTES)
         if not chapter_file.is_file() or chapter_file.stat().st_size < 30:
             raise ValueError(f"Missing or empty chapter file: {name}")
         if row.get("sha256") != sha256(chapter_file.read_text(encoding="utf-8").encode("utf-8")).hexdigest():
             raise ValueError(f"Invalid chapter checksum: {name}")
+    allowed = {"metadata.json", "chapters.json", "source.epub", *seen}
+    if cover_name:
+        allowed.add(cover_name)
+    if any(p.is_symlink() or not p.is_file() or p.name.casefold() not in allowed for p in book_dir.iterdir()):
+        raise ValueError("Unexpected or linked member in chapter batch")
+    if any(p.is_symlink() or p.name not in {"book", "part.json"} for p in folder.iterdir()):
+        raise ValueError("Unexpected member in chapter batch root")
     return {"metadata": metadata, "chapters": rows, "folder": book_dir}
 
 
 def _prior_artifacts(name: str, repository: str) -> list[dict]:
-    if not repository or not os.environ.get("GH_TOKEN"):
+    if repository != REPOSITORY or not os.environ.get("GH_TOKEN"):
         return []
     try:
         result = subprocess.run(
@@ -189,6 +201,7 @@ def _prior_artifacts(name: str, repository: str) -> list[dict]:
             item for item in data.get("artifacts", [])
             if item.get("name") == name and not item.get("expired")
             and str((item.get("workflow_run") or {}).get("id", "")) != current_run
+            and verify_run((item.get("workflow_run") or {}).get("id", ""))
         ]
     except (OSError, ValueError, subprocess.SubprocessError):
         return []

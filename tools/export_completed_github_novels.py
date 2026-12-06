@@ -22,6 +22,7 @@ from tools.novel_dedupe import consolidate
 import time
 from urllib.parse import urlsplit
 from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED, BadZipFile
+from tools.archive_safety import validate_zip, MAX_JSON_BYTES
 
 import requests
 
@@ -193,6 +194,7 @@ def check_archive(path: Path):
             raise ValueError("Artefact metadata is not an object")
         epub = archive.read(epubs[0])
         with ZipFile(__import__("io").BytesIO(epub)) as book:
+            validate_zip(book)
             if "mimetype" not in book.namelist() or "META-INF/container.xml" not in book.namelist():
                 raise ValueError("Embedded EPUB lacks required structure")
             if book.testzip() is not None:
@@ -201,6 +203,8 @@ def check_archive(path: Path):
         if chapter_manifest:
             if len(chapter_manifest) != 1:
                 raise ValueError("Ambiguous chapter manifest")
+            if chapter_manifest[0].file_size > MAX_JSON_BYTES:
+                raise ValueError("Chapter manifest exceeds size limit")
             chapters = json.loads(archive.read(chapter_manifest[0]))
             if not isinstance(chapters, list) or not chapters:
                 raise ValueError("Chapter manifest is incomplete")

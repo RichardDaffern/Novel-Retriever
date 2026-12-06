@@ -19,6 +19,7 @@ from pathlib import Path
 import re
 import sys
 from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED, BadZipFile
+from tools.archive_safety import validate_zip, require_file, MAX_JSON_BYTES, MAX_TEXT_BYTES
 
 from tools.download_registry import canonical_url, normalise_range
 
@@ -40,8 +41,8 @@ def _book_details(folder: Path, expected: dict) -> tuple[dict, list[dict], set[s
     manifest = folder / "chapters.json"
     if not metadata.is_file() or not manifest.is_file():
         raise RecoveryError("Missing metadata.json or chapters.json")
-    data = json.loads(metadata.read_text(encoding="utf-8"))
-    rows = json.loads(manifest.read_text(encoding="utf-8"))
+    data = json.loads(require_file(metadata, MAX_JSON_BYTES).read_text(encoding="utf-8"))
+    rows = json.loads(require_file(manifest, MAX_JSON_BYTES).read_text(encoding="utf-8"))
     if not isinstance(data, dict) or not isinstance(rows, list) or not rows:
         raise RecoveryError("Invalid metadata or empty chapter manifest")
     if canonical_url(data.get("source_url", "")) != canonical_url(expected["novel_url"]):
@@ -72,7 +73,7 @@ def _book_details(folder: Path, expected: dict) -> tuple[dict, list[dict], set[s
             raise RecoveryError("Missing or empty chapter")
         checksum = row.get("sha256")
         if (not isinstance(checksum, str) or len(checksum) != 64 or
-                hashlib.sha256(path.read_bytes()).hexdigest() != checksum):
+                hashlib.sha256(require_file(path, MAX_TEXT_BYTES).read_bytes()).hexdigest() != checksum):
             raise RecoveryError("Invalid chapter SHA-256")
     cover = data.get("cover_image")
     if cover:
@@ -91,6 +92,7 @@ def _book_details(folder: Path, expected: dict) -> tuple[dict, list[dict], set[s
         if total_bytes > MAX_BOOK_BYTES:
             raise RecoveryError("Novel exceeds the 850 MiB recovery safety limit")
     with ZipFile(folder / "source.epub") as epub:
+        validate_zip(epub)
         if epub.testzip() is not None:
             raise RecoveryError("Invalid EPUB ZIP CRC")
     return data, rows, filenames
