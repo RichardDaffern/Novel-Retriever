@@ -98,7 +98,7 @@ does not prove that live website covers or historical artefacts are available.
 Use Python 3.12 and the committed `requirements.lock` for downloads, or
 `requirements-pdf.lock` for PDF conversion. CI checks the locked packages
 with `pip-audit` and scans high-severity Python patterns with `bandit`;
-Dependabot proposes weekly Python and GitHub Actions updates. Review proposed
+Dependabot proposes weekly Python and GitHub Actions updates. The single CI workflow includes offline PDF regression tests on Ubuntu and Windows; the historical WebNovel public-access diagnostic is local-only. Review proposed
 updates and regenerate the affected lock file with `pip-compile` before
 merging. Keep tokens in GitHub Actions secrets or local environment variables,
 not in repository files or command-line arguments.

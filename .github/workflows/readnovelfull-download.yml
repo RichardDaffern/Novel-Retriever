@@ -295,8 +295,33 @@ jobs:
             --artifact-url "$ARTIFACT_URL" \
             --downloads-dir "$RUNNER_TEMP/registry-input"
 
+  cleanup:
+    needs: [prepare, assemble, publish-registry]
+    if: github.repository == 'RichardDaffern/Novel-Retriever' && github.ref == 'refs/heads/main' && needs.publish-registry.result == 'success' && needs.assemble.outputs.artifact_id != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Restore exact chapter plan outside code checkout
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: chapter-plan-${{ github.run_id }}-${{ needs.prepare.outputs.key }}
+          path: ${{ runner.temp }}/cleanup-plan
+      - name: Remove only current-run intermediate artefacts after registry publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FINAL_ARTIFACT_ID: ${{ needs.assemble.outputs.artifact_id }}
+          EXPECTED_KEY: ${{ needs.prepare.outputs.key }}
+        run: python -m tools.cleanup_download_artifacts --plan "$RUNNER_TEMP/cleanup-plan/chapter_plan.json" --final-id "$FINAL_ARTIFACT_ID" --expected-key "$EXPECTED_KEY"
+
   report:
-    needs: [prepare, chapter-batches, assemble, publish-registry]
+    needs: [prepare, chapter-batches, assemble, publish-registry, cleanup]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -306,9 +331,10 @@ jobs:
           BATCHES: ${{ needs.chapter-batches.result }}
           ASSEMBLY: ${{ needs.assemble.result }}
           REGISTRY: ${{ needs.publish-registry.result }}
+          CLEANUP: ${{ needs.cleanup.result }}
         run: |
           echo "## Download status" >> "$GITHUB_STEP_SUMMARY"
-          echo "Indexing: $PREPARE; chapter batches: $BATCHES; assembly: $ASSEMBLY" >> "$GITHUB_STEP_SUMMARY"
+          echo "Indexing: $PREPARE; chapter batches: $BATCHES; assembly: $ASSEMBLY; registry: $REGISTRY; cleanup: $CLEANUP" >> "$GITHUB_STEP_SUMMARY"
           if [[ "$PREPARE" == "failure" || "$BATCHES" == "failure" || "$ASSEMBLY" == "failure" || "$REGISTRY" == "failure" || "$REGISTRY" == "cancelled" ]]; then
             echo "::error::One or more chapter batches failed. Verified completed batches can be reused on the next run. Partial checkpoints are saved as artifacts."
             exit 1

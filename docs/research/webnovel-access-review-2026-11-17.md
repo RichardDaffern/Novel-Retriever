@@ -97,7 +97,7 @@ Sample pages:
 
 The repository now has a **read-only** diagnostic:
 \`python -m tools.webnovel_access_check\`, available in
-[WebNovel - Public Access Diagnostic](../../.github/workflows/webnovel-public-access.yml).
+the now-retired WebNovel - Public Access Diagnostic workflow (historical evidence in Git history). Use the local diagnostic only if needed.
 
 The workflow makes at most four HTTPS requests for this particular book:
 the book page and Chapters 1, 400 and 844. It verifies presence of a readable

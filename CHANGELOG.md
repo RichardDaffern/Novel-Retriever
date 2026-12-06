@@ -2,6 +2,11 @@
 
 Changes listed here are **operational/documentation milestones**, not a full commit history. Consult [Git history](https://github.com/RichardDaffern/Novel-Retriever/commits/main), [open issues](https://github.com/RichardDaffern/Novel-Retriever/issues) and [current status](docs/current-status.md) for verified evidence and evolving campaigns. A successful dispatcher or CI run is **not** proof of a completed novel.
 
+## 7 December 2026
+
+- Consolidate offline PDF regression tests into CI; retire the one-off WebNovel public access workflow while retaining its local diagnostic and tests. Keep all operational download, cover and export workflows.
+- Supersede PR #527 on the hardened baseline: verify final artefact expiry through GitHub and isolate ReadNovelFull intermediate cleanup after successful registry publication. Existing artefacts remain untouched.
+
 ## 6 December 2026
 
 - Security: isolate repository-write credentials in dedicated registry-publishing jobs, disable persisted credentials elsewhere, constrain prior artefact reuse to trusted main-branch dispatches, protect cover network connections against private DNS resolution, bound ZIP/EPUB and manifest reads, and require chapter hashes for new registry records. Runtime and PDF lockfiles now enforce distribution SHA-256 hashes.

@@ -832,7 +832,7 @@ Before writing any live downloader:
 | Workflow | Trigger | Primary jobs | Output / side effects |
 | --- | --- | --- | --- |
 | `.github/workflows/ci.yml` | Push and PR | Ubuntu unit/synthetic pipeline; Windows smoke; Windows ZIP packaging | Test outputs only; short-lived synthetic artefact |
-| `.github/workflows/pdf-conversion-ci.yml` | Relevant PR/push paths and manual dispatch | Ubuntu + Windows Python 3.12 PDF tests | Offline synthetic outputs |
+| `.github/workflows/ci.yml` (PDF job) | Standard PR/push CI | Ubuntu + Windows Python 3.12 PDF tests | Offline synthetic outputs |
 | `.github/workflows/download-novel.yml` | Manual and reusable call | Prepare, bounded chapter batches, assemble, report | Temporary book artefacts and metadata registry PR |
 | `.github/workflows/freewebnovel-download.yml` | Manual and reusable call | Prepare, bounded chapter batches, assemble, report | Temporary book artefacts and metadata registry PR |
 | `.github/workflows/readnovelfull-download.yml` | Manual and reusable call | Discover AJAX chapter list, paced 100-chapter batches, verified EPUB assembly, publish registry | Temporary verified novel artefact; no website workaround |
