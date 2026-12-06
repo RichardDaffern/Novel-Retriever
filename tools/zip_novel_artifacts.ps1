@@ -23,6 +23,12 @@ function Get-ZipEntrySha256($entry) {
         $hasher.Dispose()
     }
 }
+function Get-LocalChapterSha256([string]$path) {
+    $stream = [System.IO.File]::OpenRead($path)
+    $hasher = [System.Security.Cryptography.SHA256]::Create()
+    try { return ([BitConverter]::ToString($hasher.ComputeHash($stream))).Replace('-', '').ToLowerInvariant() }
+    finally { $stream.Dispose(); $hasher.Dispose() }
+}
 function Get-ValidBook([string]$sourceDirectory, [string]$novelUrl) {
     $foundBooks = @()
     $wanted = Get-NovelKey $novelUrl
@@ -55,7 +61,7 @@ function Get-ValidBook([string]$sourceDirectory, [string]$novelUrl) {
                 if (-not $expectedHash) { $valid = $false; break }
                 if ($expectedHash) {
                     if ($expectedHash -notmatch '^[a-f0-9]{64}$' -or
-                        (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expectedHash) {
+                        (Get-LocalChapterSha256 $path) -ne $expectedHash) {
                         Write-Warning "Chapter content checksum mismatch: $path"
                         $valid = $false; break
                     }

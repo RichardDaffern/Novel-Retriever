@@ -14,7 +14,7 @@ import tempfile
 from urllib.parse import urlsplit
 from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile
-from tools.archive_safety import validate_zip, require_file, MAX_TEXT_BYTES
+from tools.archive_safety import validate_zip, require_file, MAX_TEXT_BYTES, MAX_JSON_BYTES
 
 SUFFIX = " | Free Web Novel"
 NCX = "{http://www.daisy.org/z3986/2005/ncx/}"
