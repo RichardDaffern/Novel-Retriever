@@ -1,5 +1,6 @@
 """Offline tests for the completed-novel HF export; no network required."""
 import io
+import hashlib
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -12,7 +13,7 @@ from tools.export_completed_github_novels import (
 )
 
 
-def sample_archive(path: Path):
+def sample_archive(path: Path, *, invalid_hash=False):
     epub = io.BytesIO()
     with ZipFile(epub, "w") as z:
         z.writestr("mimetype", "application/epub+zip", compress_type=ZIP_STORED)
@@ -25,11 +26,14 @@ def sample_archive(path: Path):
             "title": "Test Book", "source_url": "https://novelfull.com/test-book.html",
             "chapter_count": 2,
         }))
-        z.writestr(folder + "chapters.json", json.dumps([
-            {"chapter_number": 1}, {"chapter_number": 2}
-        ]))
-        z.writestr(folder + "chapter_00001.txt", "The first test chapter " * 30)
-        z.writestr(folder + "chapter_00002.txt", "The second test chapter " * 30)
+        rows = []
+        for i, content in enumerate(("The first test chapter " * 30, "The second test chapter " * 30), 1):
+            name = f"chapter_{i:05d}.txt"
+            data = content.encode("utf-8")
+            z.writestr(folder + name, data)
+            rows.append({"chapter_number": i, "position": i, "file": name,
+                         "sha256": "0" * 64 if invalid_hash else hashlib.sha256(data).hexdigest()})
+        z.writestr(folder + "chapters.json", json.dumps(rows))
 
 
 class ExportTests(unittest.TestCase):
@@ -123,6 +127,13 @@ class ExportTests(unittest.TestCase):
                     github.download({"id": 123}, cached)
             self.assertEqual(cached.read_bytes(), b"existing verified cache")
             self.assertEqual(sorted(p.name for p in root.iterdir()), ["cached.zip"])
+
+    def test_reject_invalid_chapter_hash(self):
+        with TemporaryDirectory() as d:
+            source = Path(d) / "invalid.zip"
+            sample_archive(source, invalid_hash=True)
+            with self.assertRaisesRegex(ValueError, "Chapter checksum mismatch"):
+                check_archive(source)
 
     def test_reject_incomplete_novel(self):
         with TemporaryDirectory() as d:

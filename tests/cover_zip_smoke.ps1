@@ -11,7 +11,7 @@ try {
      'This is original synthetic content for validating the cover-enabled ZIP.') |
         Set-Content -LiteralPath (Join-Path $book 'chapter_0001.txt') -Encoding UTF8
     @(
-        @{ position = 1; title = 'Chapter 1'; file = 'chapter_0001.txt'; sha256 = (Get-FileHash -LiteralPath (Join-Path $book 'chapter_0001.txt') -Algorithm SHA256).Hash.ToLowerInvariant() }
+        @{ position = 1; title = 'Chapter 1'; file = 'chapter_0001.txt'; sha256 = (Get-LocalChapterSha256 (Join-Path $book 'chapter_0001.txt')) }
     ) | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $book 'chapters.json') -Encoding UTF8
     [System.IO.File]::WriteAllBytes((Join-Path $book 'source.epub'), [byte[]]((1..220) | ForEach-Object { $_ % 255 }))
     @{ title = 'Martial World'; source_url = 'https://novelfull.com/martial-world.html'; chapter_count = 1; cover_image = 'cover.png' } |
