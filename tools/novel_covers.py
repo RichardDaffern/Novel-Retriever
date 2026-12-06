@@ -86,7 +86,7 @@ def connect_public(address, timeout=socket._GLOBAL_DEFAULT_TIMEOUT, source_addre
     """Resolve once and connect to an approved numeric address; no DNS rebind."""
     host, port = address
     candidates = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
-    if not candidates or any(not ipaddress.ip_address(item[4][0]).is_global
+    if not candidates or any((not ipaddress.ip_address(item[4][0]).is_global or ipaddress.ip_address(item[4][0]).is_multicast)
                              for item in candidates):
         raise CoverError("Image host resolves to a non-public address")
     last_error = None

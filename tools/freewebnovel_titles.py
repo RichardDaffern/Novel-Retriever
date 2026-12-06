@@ -73,10 +73,10 @@ def _audit_book(book: Path, rows: list[dict] | None = None) -> dict:
     guessing at chapter identities. No prose or title text is logged.
     """
     if rows is None:
-        metadata = json.loads((book / "metadata.json").read_text(encoding="utf-8"))
+        metadata = json.loads(require_file(book / "metadata.json", MAX_JSON_BYTES).read_text(encoding="utf-8"))
         if not is_freewebnovel(metadata["source_url"]):
             raise ValueError("Not a FreeWebNovel archive")
-        rows = json.loads((book / "chapters.json").read_text(encoding="utf-8"))
+        rows = json.loads(require_file(book / "chapters.json", MAX_JSON_BYTES).read_text(encoding="utf-8"))
         if metadata["chapter_count"] != len(rows):
             raise ValueError("FreeWebNovel chapter count mismatch")
     if not rows:

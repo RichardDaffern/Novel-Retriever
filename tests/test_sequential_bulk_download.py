@@ -139,8 +139,8 @@ class BulkDownloadTests(unittest.TestCase):
                 "source_url": URL1, "chapter_count": 2,
             }))
             (book / "chapters.json").write_text(json.dumps([
-                {"position": 1, "file": "chapter_0001.txt"},
-                {"position": 2, "file": "chapter_0002.txt"},
+                {"position": 1, "file": "chapter_0001.txt", "sha256": __import__("hashlib").sha256((book / "chapter_0001.txt").read_bytes()).hexdigest()},
+                {"position": 2, "file": "chapter_0002.txt", "sha256": __import__("hashlib").sha256((book / "chapter_0002.txt").read_bytes()).hexdigest()},
             ]))
             registry = {"version": 1, "novels": []}
             count = validate_and_record(

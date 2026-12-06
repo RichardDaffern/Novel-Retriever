@@ -132,6 +132,8 @@ def epub_chapters(epub_path: Path) -> tuple[dict, list[dict]]:
             elif tag == "itemref" and element.get("idref"):
                 spine.append(element.attrib["idref"])
 
+        if len(spine) > 50000 or len(set(spine)) != len(spine):
+            raise ValueError("Excessive or duplicate EPUB spine references")
         chapters = []
         fallback_chapters = []
         directory = posixpath.dirname(package_path)

@@ -32,12 +32,14 @@ function Get-ValidBook([string]$sourceDirectory, [string]$novelUrl) {
         $epub = Join-Path $dir 'source.epub'
         if (-not (Test-Path -LiteralPath $manifest -PathType Leaf) -or -not (Test-Path -LiteralPath $epub -PathType Leaf)) { continue }
         try {
+            if ($file.Length -gt 16MB -or (Get-Item -LiteralPath $manifest).Length -gt 16MB -or (Get-Item -LiteralPath $epub).Length -gt 1GB) { continue }
+            if (@($file, (Get-Item -LiteralPath $manifest), (Get-Item -LiteralPath $epub), (Get-Item -LiteralPath $dir)) | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }) { continue }
             $meta = Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
             if ((Get-NovelKey ([string]$meta.source_url)) -ne $wanted) { Write-Warning "Skipping unrelated book in $($dir): $($meta.source_url)"; continue }
             $parsedChapters = Get-Content -LiteralPath $manifest -Raw -Encoding UTF8 | ConvertFrom-Json
             $chapterList = [System.Collections.Generic.List[object]]::new()
             foreach ($item in $parsedChapters) { $chapterList.Add($item) }
-            if ([int]$meta.chapter_count -lt 1 -or $chapterList.Count -ne [int]$meta.chapter_count) { Write-Warning "Invalid manifest size for $($dir): expected $($meta.chapter_count), got $($chapterList.Count)"; continue }
+            if ([int]$meta.chapter_count -lt 1 -or $chapterList.Count -ne [int]$meta.chapter_count -or $chapterList.Count -gt 50000) { Write-Warning "Invalid manifest size for $($dir): expected $($meta.chapter_count), got $($chapterList.Count)"; continue }
             if ((Get-Item -LiteralPath $epub).Length -lt 100) { Write-Warning "EPUB missing or too small in $($dir)"; continue }
             $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
             $chapters = [System.Collections.Generic.List[string]]::new()
@@ -47,7 +49,10 @@ function Get-ValidBook([string]$sourceDirectory, [string]$novelUrl) {
                 if ($name -notmatch '^chapter_[0-9]+\.txt$' -or -not $seen.Add($name)) { $valid = $false; break }
                 $path = Join-Path $dir $name
                 if (-not (Test-Path -LiteralPath $path -PathType Leaf) -or (Get-Item -LiteralPath $path).Length -le 0) { $valid = $false; break }
+                $info = Get-Item -LiteralPath $path
+                if ($info.Length -gt 8MB -or ($info.Attributes -band [IO.FileAttributes]::ReparsePoint)) { $valid = $false; break }
                 $expectedHash = ([string]$chapter.sha256).Trim().ToLowerInvariant()
+                if (-not $expectedHash) { $valid = $false; break }
                 if ($expectedHash) {
                     if ($expectedHash -notmatch '^[a-f0-9]{64}$' -or
                         (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expectedHash) {
@@ -81,11 +86,20 @@ function Test-NovelZip([string]$path, [string]$novelUrl) {
     $archive = $null
     try {
         $archive = [System.IO.Compression.ZipFile]::OpenRead($path)
+        if ($archive.Entries.Count -gt 50003) { return $false }
+        $total = 0L
+        $names = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        foreach ($member in $archive.Entries) {
+            if (-not $names.Add($member.FullName)) { return $false }
+            $total += $member.Length
+            if ($total -gt 1GB) { return $false }
+        }
         $prefix = (Get-NovelSlug $novelUrl) + '/'
         $metaEntry = $archive.GetEntry($prefix + 'metadata.json')
         $manifestEntry = $archive.GetEntry($prefix + 'chapters.json')
         $epubEntry = $archive.GetEntry($prefix + 'source.epub')
         if (-not $metaEntry -or -not $manifestEntry -or -not $epubEntry -or $epubEntry.Length -lt 100) { return $false }
+        if ($metaEntry.Length -gt 16MB -or $manifestEntry.Length -gt 16MB) { return $false }
         $reader = [System.IO.StreamReader]::new($metaEntry.Open())
         try { $meta = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
         if ((Get-NovelKey ([string]$meta.source_url)) -ne (Get-NovelKey $novelUrl)) { return $false }
@@ -105,12 +119,15 @@ function Test-NovelZip([string]$path, [string]$novelUrl) {
             $expected += 1
         }
         if ($archive.Entries.Count -ne $expected) { return $false }
+        $seenChapters = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
         foreach ($chapter in $chapters) {
             $file = [string]$chapter.file
+            if (-not $seenChapters.Add($file)) { return $false }
             if ($file -notmatch '^chapter_[0-9]+\.txt$') { return $false }
             $entry = $archive.GetEntry($prefix + $file)
-            if (-not $entry -or $entry.Length -le 0) { return $false }
+            if (-not $entry -or $entry.Length -le 0 -or $entry.Length -gt 8MB) { return $false }
             $expectedHash = ([string]$chapter.sha256).Trim().ToLowerInvariant()
+            if (-not $expectedHash) { return $false }
             if ($expectedHash) {
                 if ($expectedHash -notmatch '^[a-f0-9]{64}$' -or
                     (Get-ZipEntrySha256 $entry) -ne $expectedHash) { return $false }
@@ -132,7 +149,7 @@ function Get-ExistingNovelZipIndex([string[]]$directories) {
             try {
                 $archive = [System.IO.Compression.ZipFile]::OpenRead($file.FullName)
                 $metadata = @($archive.Entries | Where-Object { $_.FullName.EndsWith('/metadata.json') -and ($_.FullName.Split('/').Count -eq 2) })
-                if ($metadata.Count -ne 1) { continue }
+                if ($metadata.Count -ne 1 -or $metadata[0].Length -gt 16MB) { continue }
                 $reader = [System.IO.StreamReader]::new($metadata[0].Open())
                 try { $details = $reader.ReadToEnd() | ConvertFrom-Json }
                 finally { $reader.Dispose() }

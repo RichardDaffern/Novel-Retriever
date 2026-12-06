@@ -270,12 +270,12 @@ class WindowsNovelZipTests(unittest.TestCase):
                 "chapter_count": count
             }), encoding="utf-8"
         )
-        (folder / "chapters.json").write_text(
-            json.dumps([{"position": i, "file": f"chapter_{i:04d}.txt"} for i in range(1, count + 1)]),
-            encoding="utf-8",
-        )
+        rows = []
         for i in range(1, count + 1):
-            (folder / f"chapter_{i:04d}.txt").write_text(f"{title}: chapter {i}", encoding="utf-8")
+            p = folder / f"chapter_{i:04d}.txt"
+            p.write_text(f"{title}: chapter {i}", encoding="utf-8")
+            rows.append({"position": i, "file": p.name, "sha256": hashlib.sha256(p.read_bytes()).hexdigest()})
+        (folder / "chapters.json").write_text(json.dumps(rows), encoding="utf-8")
 
 
 if __name__ == "__main__":

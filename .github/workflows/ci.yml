@@ -25,6 +25,20 @@ permissions:
 
 jobs:
 
+  windows-dependency-hash:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/fix/retriever-security-boundaries'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read pinned Windows-only dependency hashes
+        run: |
+          python - <<'PY'
+          import urllib.request, json
+          with urllib.request.urlopen('https://pypi.org/pypi/pywin32/312/json', timeout=20) as response:
+              data = json.load(response)
+          print('WIN_LOCK', json.dumps(sorted({d['digests']['sha256'] for d in data['urls'] if not d.get('yanked')})))
+          PY
+
   security-audit:
     runs-on: ubuntu-latest
     timeout-minutes: 12
