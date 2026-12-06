@@ -17,7 +17,7 @@ import subprocess
 import sys
 import time
 
-from tools.chunked_download import identity
+from hashlib import sha256
 from tools.download_registry import (
     canonical_url, normalise_range, read_registry, record_download, write_registry,
 )
@@ -44,7 +44,8 @@ def append_summary(message: str) -> None:
 
 
 def branch_for(url: str, run_id: str) -> str:
-    return f"registry/download-{run_id}-{identity(canonical_url(url))}"
+    key = sha256(canonical_url(url).encode("utf-8")).hexdigest()[:20]
+    return f"registry/download-{run_id}-{key}"
 
 
 def register_on_current_base(
