@@ -245,6 +245,42 @@ class FreeWebNovelDownloaderTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "checksum mismatch"):
                 audit_book(book)
 
+    def test_cached_legacy_batch_is_corrected_on_copy(self):
+        from tools.freewebnovel_titles import audit_book, SUFFIX
+        from tools.chunked_download import _epub, reuse_complete_piece
+        import shutil
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            result = download_range(BOOK, 1, 2, root / "original", confirm_rights=True,
+                                    fetcher={BOOK: CATALOG, CH1: chapter_html(1), CH2: chapter_html(2)}.__getitem__,
+                                    sleeper=lambda _: None)
+            candidate = root / "historical"
+            candidate.mkdir()
+            shutil.copytree(Path(result["output_dir"]), candidate / "book")
+            (candidate / "part.json").write_text(json.dumps({"version": 1, "url": BOOK,
+                "key": identity(BOOK), "start": 1, "end": 2}))
+            book = candidate / "book"
+            rows = json.loads((book / "chapters.json").read_text())
+            row = rows[0]
+            p = book / row["file"]
+            original = p.read_bytes()
+            title = row["title"]
+            branded = original.replace(title.encode() + b"\n", (title + SUFFIX).encode() + b"\n", 1)
+            row["title"] += SUFFIX
+            row["sha256"] = sha256(branded).hexdigest()
+            p.write_bytes(branded)
+            (book / "chapters.json").write_text(json.dumps(rows))
+            _epub(book, rows, "The First Order", "The Speaking Pork Trotter", "en", BOOK)
+            destination = root / "reused"
+            def download(args, **kwargs):
+                shutil.copytree(candidate, Path(args[-1]), dirs_exist_ok=True)
+            with patch("tools.chunked_download._prior_artifacts", return_value=[{"workflow_run": {"id": 1}}]), \
+                 patch("tools.chunked_download.subprocess.run", side_effect=download):
+                self.assertTrue(reuse_complete_piece(destination, BOOK, identity(BOOK), 1, 2))
+            self.assertEqual(p.read_bytes(), branded)
+            self.assertEqual((destination / "book" / row["file"]).read_bytes(), original)
+            self.assertEqual(audit_book(destination / "book")["affected_chapters"], 0)
+
     def test_short_and_locked_chapters_rejected(self):
         for page in (
             '<div class="txt">short</div>',

@@ -13,7 +13,7 @@ import shutil
 import tempfile
 from urllib.parse import urlsplit
 from xml.etree import ElementTree as ET
-from zipfile import ZipFile
+from zipfile import BadZipFile, ZipFile
 
 SUFFIX = " | Free Web Novel"
 NCX = "{http://www.daisy.org/z3986/2005/ncx/}"
@@ -58,6 +58,14 @@ def _xml_member(archive: ZipFile, name: str):
 
 
 def audit_book(book: Path, rows: list[dict] | None = None) -> dict:
+    """Audit generated output; classify malformed archives as validation failures."""
+    try:
+        return _audit_book(book, rows)
+    except (BadZipFile, ET.ParseError, KeyError, TypeError, IndexError) as exc:
+        raise ValueError("Invalid or unsupported FreeWebNovel archive layout") from exc
+
+
+def _audit_book(book: Path, rows: list[dict] | None = None) -> dict:
     """Read-only audit of every generated chapter's four title surfaces.
 
     Strictly reject unknown EPUB layouts or inconsistent titles rather than
