@@ -73,8 +73,12 @@ def audit_book(book: Path, rows: list[dict] | None = None) -> dict:
     if not rows:
         raise ValueError("Empty FreeWebNovel chapter manifest")
     positions = [row["position"] for row in rows]
+    if any(type(position) is not int or position < 1 for position in positions):
+        raise ValueError("Invalid FreeWebNovel chapter position")
     if positions != list(range(positions[0], positions[0] + len(rows))):
         raise ValueError("FreeWebNovel chapter order mismatch")
+    if len({row["file"] for row in rows}) != len(rows):
+        raise ValueError("Duplicate FreeWebNovel chapter file")
     affected = []
     with ZipFile(book / "source.epub") as archive:
         names = archive.namelist()
@@ -86,7 +90,8 @@ def audit_book(book: Path, rows: list[dict] | None = None) -> dict:
             raise ValueError("FreeWebNovel EPUB TOC count mismatch")
         for i, (row, point) in enumerate(zip(rows, nav), 1):
             name = row["file"]
-            if Path(name).name != name or row["chapter_number"] != row["position"]:
+            if (Path(name).name != name or name in {"", ".", ".."}
+                    or (book / name).is_symlink() or row["chapter_number"] != row["position"]):
                 raise ValueError("Invalid FreeWebNovel chapter identity")
             title = row["title"]
             normalise_row(row, (book / name).read_bytes())
@@ -133,9 +138,10 @@ def repair_generated_book(book: Path) -> dict:
     if not report["affected_chapters"]:
         return report
     rows = json.loads((book / "chapters.json").read_text(encoding="utf-8"))
-    with tempfile.TemporaryDirectory(prefix=".fwn-title-", dir=book.parent) as tmp:
-        staging = Path(tmp) / "corrected"
-        backup = Path(tmp) / "original"
+    tmp = Path(tempfile.mkdtemp(prefix=".fwn-title-", dir=book.parent))
+    staging = tmp / "corrected"
+    backup = tmp / "original"
+    try:
         shutil.copytree(book, staging)
         patches = {}
         updated_rows = []
@@ -174,6 +180,11 @@ def repair_generated_book(book: Path) -> dict:
         try:
             staging.rename(book)
         except OSError:
+            # If rollback itself fails, the original must remain recoverable.
             backup.rename(book)
             raise
+        shutil.rmtree(backup)
+    finally:
+        if not backup.exists():
+            shutil.rmtree(tmp)
     return report

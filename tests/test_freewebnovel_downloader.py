@@ -192,6 +192,59 @@ class FreeWebNovelDownloaderTests(unittest.TestCase):
             self.assertEqual(repair_generated_book(book)["affected_chapters"], 0)
             self.assertEqual(snapshot, {x.name: x.read_bytes() for x in book.iterdir() if x.is_file()})
 
+    def test_branded_checkpoint_reuses_verified_body_without_refetch(self):
+        from tools.freewebnovel_titles import audit_book, SUFFIX
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def interrupted(url):
+                if url == CH2:
+                    raise DownloadError("interrupted")
+                return {BOOK: CATALOG, CH1: chapter_html(1)}[url]
+            with self.assertRaisesRegex(DownloadError, "interrupted"):
+                download_range(BOOK, 1, 2, root, confirm_rights=True,
+                               fetcher=interrupted, sleeper=lambda _: None)
+            checkpoint = next(root.rglob(".progress.json"))
+            data = json.loads(checkpoint.read_text())
+            row = data["chapters"][0]
+            p = checkpoint.parent / row["file"]
+            original = p.read_bytes()
+            title = row["title"]
+            branded = original.replace(title.encode() + b"\n", (title + SUFFIX).encode() + b"\n", 1)
+            row["title"] += SUFFIX
+            row["sha256"] = sha256(branded).hexdigest()
+            p.write_bytes(branded)
+            checkpoint.write_text(json.dumps(data))
+            calls = []
+            def fetch(url):
+                calls.append(url)
+                return {BOOK: CATALOG, CH2: chapter_html(2)}[url]
+            result = download_range(BOOK, 1, 2, root, confirm_rights=True,
+                                    fetcher=fetch, sleeper=lambda _: None)
+            self.assertEqual(calls, [BOOK, CH2])
+            self.assertEqual(p.read_bytes(), original)
+            self.assertEqual(audit_book(Path(result["output_dir"]))["affected_chapters"], 0)
+
+    def test_title_audit_rejects_corrupt_or_mismatched_outputs(self):
+        from tools.freewebnovel_titles import audit_book, repair_generated_book, SUFFIX
+        with TemporaryDirectory() as tmp:
+            result = download_range(BOOK, 1, 2, Path(tmp), confirm_rights=True,
+                                    fetcher={BOOK: CATALOG, CH1: chapter_html(1), CH2: chapter_html(2)}.__getitem__,
+                                    sleeper=lambda _: None)
+            book = Path(result["output_dir"])
+            manifest = book / "chapters.json"
+            rows = json.loads(manifest.read_text())
+            rows[0]["title"] += SUFFIX
+            manifest.write_text(json.dumps(rows))
+            before = {p.name: p.read_bytes() for p in book.iterdir() if p.is_file()}
+            with self.assertRaisesRegex(ValueError, "TXT header disagrees"):
+                repair_generated_book(book)
+            self.assertEqual(before, {p.name: p.read_bytes() for p in book.iterdir() if p.is_file()})
+            # No correction may proceed when the original checksum is invalid.
+            rows[0]["sha256"] = "0" * 64
+            manifest.write_text(json.dumps(rows))
+            with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+                audit_book(book)
+
     def test_short_and_locked_chapters_rejected(self):
         for page in (
             '<div class="txt">short</div>',

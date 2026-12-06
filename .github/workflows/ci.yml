@@ -42,9 +42,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python - <<'PY'
-          import json, subprocess, tempfile
+          import json, subprocess, tempfile, hashlib, re
           from pathlib import Path
-          from tools.freewebnovel_titles import audit_book
+          from zipfile import ZipFile
+          from tools.freewebnovel_titles import audit_book, repair_generated_book, clean_title
           candidates = [
               (44378479201, 14464695010, 'novel-44378479201-858fc0b38af459a67dfa'),
               (44381959077, 14465975343, 'novel-44381959077-e04e7e4ef51563a3c9af'),
@@ -62,8 +63,39 @@ jobs:
                       books = list(Path(temp).rglob('chapters.json'))
                       if len(books) != 1:
                           raise ValueError('Unexpected archive layout')
-                      result = audit_book(books[0].parent)
-                      print('TITLE_AUDIT',json.dumps({'artifact':artifact,**result}),flush=True)
+                      book = books[0].parent
+                      result = audit_book(book)
+                      def fingerprint(folder):
+                          rows = json.loads((folder/'chapters.json').read_text())
+                          hash_bytes = lambda data: hashlib.sha256(data).hexdigest()
+                          chapter_files = {row['file'] for row in rows}
+                          # Exclude only the fields intentionally changed.
+                          other_files = {str(p.relative_to(folder)): hash_bytes(p.read_bytes())
+                                         for p in folder.rglob('*') if p.is_file()
+                                         and str(p.relative_to(folder)) not in chapter_files | {'source.epub','chapters.json'}}
+                          row_fields = [{k:v for k,v in row.items() if k not in ('title','sha256')} for row in rows]
+                          txt_bodies = [hash_bytes((folder/row['file']).read_bytes().partition(b'\n')[2]) for row in rows]
+                          with ZipFile(folder/'source.epub') as z:
+                              # Compare every non-title EPUB byte, including OPF, covers,
+                              # chapter prose and navigation targets, with title text masked.
+                              epub = {}
+                              for name in z.namelist():
+                                  data = z.read(name)
+                                  if re.fullmatch(r'OEBPS/chap\d{6}\.xhtml', name):
+                                      data = re.sub(rb'<title>[^<]*</title>', b'<title/>', data, count=1)
+                                      data = re.sub(rb'<h3 class="fff_chapter_title">[^<]*</h3>', b'<h3/>', data, count=1)
+                                  elif name == 'OEBPS/toc.ncx':
+                                      data = re.sub(rb'<navLabel><text>[^<]*</text></navLabel>', b'<navLabel/>', data)
+                                  epub[name] = hash_bytes(data)
+                          return (other_files,row_fields,txt_bodies,epub)
+                      before = fingerprint(book)
+                      repair_generated_book(book)
+                      after = audit_book(book)
+                      if before != fingerprint(book) or after['affected_chapters']:
+                          raise ValueError('Title-only preservation check failed')
+                      if repair_generated_book(book)['affected_chapters']:
+                          raise ValueError('Idempotence check failed')
+                      print('TITLE_AUDIT',json.dumps({'artifact':artifact,**result,'repair_verified':True,'preservation_verified':True}),flush=True)
               except Exception as exc:
                   print('TITLE_AUDIT',json.dumps({'artifact':artifact,'blocked':type(exc).__name__}),flush=True)
           PY
