@@ -23,7 +23,7 @@ PUBLIC_ENTRYPOINTS = (
     ".github/workflows/scribblehub-download.yml",
     ".github/workflows/library-bulk-download.yml",
     ".github/workflows/download-covers.yml",
-    ".github/workflows/pdf-conversion-ci.yml",
+    ".github/workflows/export-completed-novels-20261116.yml",
 )
 
 
@@ -108,6 +108,14 @@ class RepositoryNamingTests(unittest.TestCase):
         self.assertIn("jobs:", workflow)
         self.assertIn("windows-smoke:", workflow)
         self.assertIn("zip-archive-smoke:", workflow)
+
+    def test_consolidated_ci_keeps_pdf_coverage(self):
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        self.assertIn("offline-pdf-conversion:", workflow)
+        self.assertIn("os: [ubuntu-latest, windows-latest]", workflow)
+        self.assertIn("python -m unittest discover -s tests_pdf", workflow)
+        self.assertFalse((ROOT / ".github/workflows/pdf-conversion-ci.yml").exists())
+        self.assertFalse((ROOT / ".github/workflows/webnovel-public-access.yml").exists())
 
     def test_no_obsolete_internal_module_references(self):
         old_names = (
