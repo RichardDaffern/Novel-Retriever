@@ -23,6 +23,7 @@ import uuid
 from urllib.parse import urlsplit
 import zipfile
 from tools.epub_source_metadata import clean_genres, read_source_metadata
+from tools.freewebnovel_titles import is_freewebnovel, audit_book, normalise_row, repair_generated_book, require_clean
 
 from tools.download_registry import canonical_url, normalise_range
 from novel_downloader import epub_chapters, slugify
@@ -227,6 +228,8 @@ def reuse_complete_piece(folder: Path, url: str, key: str, first: int, last: int
                 verified = validate_piece(candidate, url, key, first, last)
                 if not cache_has_synopsis_support(verified["metadata"], url):
                     raise ValueError("Cached batch predates synopsis/cover metadata support; download afresh")
+                if is_freewebnovel(url):
+                    repair_generated_book(verified["folder"])
                 shutil.copytree(candidate, folder, dirs_exist_ok=True)
                 print(f"REUSED completed chapters {first}-{last} from run {run}", flush=True)
                 return True
@@ -411,6 +414,8 @@ def assemble(plan: dict, chunks_dir: Path, output_dir: Path) -> Path:
     for piece in plan["pieces"]:
         chunk = folders[piece["start"], piece["end"]]
         validated = validate_piece(chunk, url, key, piece["start"], piece["end"])
+        if is_freewebnovel(url):
+            audit_book(validated["folder"], validated["chapters"])
         titles.append(validated["metadata"])
         for row in validated["chapters"]:
             all_rows.append({**row, "_source": str(validated["folder"] / row["file"])})
@@ -425,7 +430,13 @@ def assemble(plan: dict, chunks_dir: Path, output_dir: Path) -> Path:
         shutil.copyfile(row["_source"], book / dest)
         if sha256((book / dest).read_text(encoding="utf-8").encode("utf-8")).hexdigest() != row["sha256"]:
             raise ValueError(f"Failed to verify combined chapter {row['position']}")
-        merged.append({k: v for k, v in row.items() if k != "_source"} | {"file": dest})
+        result = {k: v for k, v in row.items() if k != "_source"} | {"file": dest}
+        if is_freewebnovel(url):
+            raw = (book / dest).read_bytes()
+            result, updated = normalise_row(result, raw)
+            if updated != raw:
+                (book / dest).write_bytes(updated)
+        merged.append(result)
     first_metadata = titles[0]
     title = assembled_title(first_metadata.get("title") or book.name, plan["pieces"][0])
     author = first_metadata.get("author") or ""
@@ -490,6 +501,8 @@ def assemble(plan: dict, chunks_dir: Path, output_dir: Path) -> Path:
           description=description,
           cover_path=(book / cover_name if cover_name else None),
           genres=genres, status=status)
+    if is_freewebnovel(url):
+        require_clean(book, merged)
     epub_metadata, from_epub = epub_chapters(book / "source.epub")
     if len(from_epub) != len(merged):
         raise ValueError("Combined EPUB does not contain every selected chapter")

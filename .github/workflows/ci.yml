@@ -24,6 +24,49 @@ permissions:
   contents: read
 
 jobs:
+
+  freewebnovel-historical-title-audit:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/fix/freewebnovel-chapter-title-cleanup'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Inspect seven registered live archives without changes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python - <<'PY'
+          import json, subprocess, tempfile
+          from pathlib import Path
+          from tools.freewebnovel_titles import audit_book
+          candidates = [
+              (44378479201, 14464695010, 'novel-44378479201-858fc0b38af459a67dfa'),
+              (44381959077, 14465975343, 'novel-44381959077-e04e7e4ef51563a3c9af'),
+              (44381959077, 14464369346, 'novel-44381959077-f4ba55814e508dae1569'),
+              (44389807742, 14469501148, 'novel-44389807742-7a0885bdc36d9cf9bc6c'),
+              (44389807742, 14469106672, 'novel-44389807742-0087113542fed9eabdac'),
+              (44378935249, 14463808054, 'novel-44378935249-fe0660b4ce5724210244'),
+              (44378935249, 14463647756, 'novel-44378935249-de4fffa41e9a9bb8425c'),
+          ]
+          for run, artifact, name in candidates:
+              try:
+                  with tempfile.TemporaryDirectory() as temp:
+                      subprocess.run(['gh','run','download',str(run),'-n',name,'-D',temp],
+                                     check=True,timeout=90,capture_output=True)
+                      books = list(Path(temp).rglob('chapters.json'))
+                      if len(books) != 1:
+                          raise ValueError('Unexpected archive layout')
+                      result = audit_book(books[0].parent)
+                      print('TITLE_AUDIT',json.dumps({'artifact':artifact,**result}),flush=True)
+              except Exception as exc:
+                  print('TITLE_AUDIT',json.dumps({'artifact':artifact,'blocked':type(exc).__name__}),flush=True)
+          PY
   security-audit:
     runs-on: ubuntu-latest
     timeout-minutes: 12

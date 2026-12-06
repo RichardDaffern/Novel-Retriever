@@ -8,6 +8,10 @@
 
 This is the **operational companion** to [AGENTS.md](../AGENTS.md), not a replacement. Source code and current tests govern actual behaviour. Never treat this document as proof that a queued download, external source or private dataset import succeeded.
 
+## FreeWebNovel chapter title integrity
+
+The extractor removes only the exact trailing ` | Free Web Novel` suffix. All generated chapter titles are checked against TXT headers, manifest hashes, NCX labels and XHTML headings, including the first three and any later entries. Legacy verified generated batches can be repaired locally during reuse; the original Actions artefact is not modified. Unknown EPUB layouts or inconsistent titles are blocked. Existing completed archives can be inspected without contacting the novel host using `tools.freewebnovel_titles.audit_book(Path(...))` on an extracted book directory. If affected, use a separate verified offline correction (or the Storage Controller's private repair for already imported books); never redownload solely for this suffix. Do not replace existing artefacts or registry entries until corrected outputs are verified.
+
 ## 1. System ownership and boundaries
 
 - **Source repository:** `RichardDaffern/Novel-Retriever`, canonical branch `main`.

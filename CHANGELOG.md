@@ -2,6 +2,10 @@
 
 Changes listed here are **operational/documentation milestones**, not a full commit history. Consult [Git history](https://github.com/RichardDaffern/Novel-Retriever/commits/main), [open issues](https://github.com/RichardDaffern/Novel-Retriever/issues) and [current status](docs/current-status.md) for verified evidence and evolving campaigns. A successful dispatcher or CI run is **not** proof of a completed novel.
 
+## 6 December 2026
+
+- FreeWebNovel: remove the exact trailing ` | Free Web Novel` from chapter titles at extraction, including fallback labels; verify TXT headers, manifest hashes, EPUB NCX and XHTML title/heading for every chapter. Reused generated ranges and older checkpoints are normalised without changing prose, source metadata or covers. Existing immutable Actions archives need a separate verified offline correction if affected.
+
 ## 21 November 2026
 
 ### Dynamic state awareness and project documentation

@@ -24,6 +24,7 @@ from bs4 import BeautifulSoup
 from novel_downloader import epub_chapters, slugify
 from tools.chunked_download import _epub
 from tools.freewebnovel_metadata import extract_book_metadata
+from tools.freewebnovel_titles import clean_title, normalise_row, repair_generated_book, require_clean
 from tools.freewebnovel_source import (
     ProbeError, TransientFetchError, BODY_SELECTORS, LOCK_TEXT,
     chapter_catalogue, fetch_public_html, validate_book_url,
@@ -85,7 +86,8 @@ def extract_chapter(html: str, number: int, fallback_title: str = "") -> dict:
             raise DownloadError(
                 f"Expected Chapter {number}, but the page identifies Chapter {parsed.group(1)}"
             )
-    title = header if header and len(header) <= 240 else fallback_title or f"Chapter {number}"
+    header = clean_title(header)
+    title = clean_title(header if header and len(header) <= 240 else fallback_title) or f"Chapter {number}"
     for selector in BODY_SELECTORS:
         node = soup.select_one(selector)
         if node is None:
@@ -208,6 +210,7 @@ def download_range(
             _validate_saved_row(book, row, n)
             for n, row in zip(range(first, last + 1), rows)
         ) and len(rows) == last - first + 1 and (book / "source.epub").is_file():
+            repair_generated_book(book)
             print(f"Verified existing {len(rows)} chapters; no new requests", flush=True)
             return {"title": details["title"], "author": details["author"],
                     "chapter_count": len(rows), "source_url": url, "output_dir": str(book)}
@@ -257,10 +260,20 @@ def download_range(
     if not all(_validate_saved_row(book, row, number)
                for number, row in zip(range(first, last+1), rows)):
         raise DownloadError("Chapter checksum verification failed before EPUB assembly")
+    # Old checkpoints may contain branded titles; verify and clean their TXT
+    # headers without modifying the body or refetching valid chapters.
+    for i, row in enumerate(rows):
+        path = book / row["file"]
+        original = path.read_bytes()
+        rows[i], updated = normalise_row(row, original)
+        if updated != original:
+            path.write_bytes(updated)
+    _write_json(checkpoint, {"url": url, "first": first, "last": last, "chapters": rows})
     _epub(book, rows, details["title"], details["author"], "en", url,
           description=details.get("description", ""),
           genres=details.get("genres", []), status=details.get("status", ""),
           cover_path=(book / cover_name if cover_name else None))
+    require_clean(book, rows)
     book_metadata, chapters = epub_chapters(book / "source.epub")
     if len(chapters) != len(rows):
         raise DownloadError("EPUB verification failed: missing chapter pages")

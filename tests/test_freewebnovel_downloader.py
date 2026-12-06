@@ -116,6 +116,82 @@ class FreeWebNovelDownloaderTests(unittest.TestCase):
         with self.assertRaisesRegex(DownloadError, "Expected Chapter 1"):
             extract_chapter(chapter_html(2), 1)
 
+    def test_exact_suffix_only_for_heading_title_fallback_and_catalogue(self):
+        from tools.freewebnovel_titles import clean_title, SUFFIX
+        expected = "Chapter 2 - Original test chapter"
+        html = chapter_html(2).replace(f"<h1>{expected}</h1>", f"<h1>{expected}{SUFFIX}</h1>")
+        self.assertEqual(extract_chapter(html, 2)["title"], expected)
+        self.assertEqual(extract_chapter(html, 2)["text"], extract_chapter(chapter_html(2), 2)["text"])
+        fallback = html.replace(f"<h1>{expected}{SUFFIX}</h1>", "").replace(" - Read Online", SUFFIX)
+        self.assertEqual(extract_chapter(fallback, 2)["title"], expected)
+        self.assertEqual(extract_chapter(f'<div class="txt">{TEXT * 2}</div>', 2, expected + SUFFIX)["title"], expected)
+        self.assertEqual(clean_title(expected + SUFFIX * 2), expected)
+        self.assertEqual(clean_title(expected + SUFFIX + " inside"), expected + SUFFIX + " inside")
+        self.assertEqual(clean_title(expected + " | free web novel"), expected + " | free web novel")
+        self.assertEqual(clean_title(clean_title(expected + SUFFIX)), expected)
+        self.assertEqual(book_details(CATALOG.replace("Chapter 1 - Opening", "Chapter 1 - Opening" + SUFFIX), BOOK)["first_two_links"][0]["title"], "Chapter 1 - Opening")
+
+    def test_mixed_titles_full_assembly_legacy_repair_and_repeated_runs(self):
+        from tools.freewebnovel_titles import audit_book, repair_generated_book, SUFFIX
+        from tools.chunked_download import _epub
+        from shutil import copytree
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pages = {BOOK: CATALOG, **{BOOK + f"/chapter-{n}": chapter_html(n) for n in range(1, 5)}}
+            # A suffix in prose must never be removed.
+            pages[BOOK + "/chapter-4"] = pages[BOOK + "/chapter-4"].replace("</p>", SUFFIX + "</p>", 1)
+            pages[CH2] = pages[CH2].replace("</h1>", SUFFIX + "</h1>")
+            result = download_range(BOOK, 1, 4, root / "local", confirm_rights=True,
+                                    fetcher=pages.__getitem__, sleeper=lambda _: None)
+            book = Path(result["output_dir"])
+            self.assertEqual(audit_book(book), {"chapters": 4, "first_three_affected": 0, "affected_chapters": 0})
+            rows = json.loads((book / "chapters.json").read_text())
+            # Simulate an old archive with a late branded title.
+            old = rows[3]["title"]
+            p = book / rows[3]["file"]
+            raw = p.read_bytes()
+            branded = raw.replace(old.encode() + b"\n", (old + SUFFIX).encode() + b"\n", 1)
+            p.write_bytes(branded)
+            rows[3]["title"] += SUFFIX
+            rows[3]["sha256"] = sha256(branded).hexdigest()
+            (book / "chapters.json").write_text(json.dumps(rows), encoding="utf-8")
+            _epub(book, rows, "The First Order", "The Speaking Pork Trotter", "en", BOOK)
+            original_metadata = (book / "metadata.json").read_bytes()
+            self.assertEqual(audit_book(book), {"chapters": 4, "first_three_affected": 0, "affected_chapters": 1})
+            # Full assembly from a legacy batch fixes the output, not its input.
+            batch = root / "parts" / f"chapter-batch-{identity(BOOK)}-00001-00004"
+            batch.mkdir(parents=True)
+            copytree(book, batch / "book")
+            (batch / "part.json").write_text(json.dumps({"version": 1, "url": BOOK,
+                "key": identity(BOOK), "start": 1, "end": 4}))
+            plan = {"url": BOOK, "key": identity(BOOK), "first": 1, "last": 4,
+                    "pieces": [{"start": 1, "end": 4}]}
+            final = assemble(plan, root / "parts", root / "final")
+            self.assertEqual(audit_book(final)["affected_chapters"], 0)
+            self.assertEqual(audit_book(batch / "book")["affected_chapters"], 1)
+            self.assertEqual((final / "chapter_00004.txt").read_bytes(), raw)
+            # Retrospective repair preserves OPF and all body text; a second
+            # invocation is a byte-for-byte no-op.
+            with ZipFile(book / "source.epub") as z:
+                opf = z.read("OEBPS/content.opf")
+                unaffected = z.read("OEBPS/chap000001.xhtml")
+            requests = []
+            def fetch(url):
+                requests.append(url)
+                return pages[url]
+            download_range(BOOK, 1, 4, root / "local", confirm_rights=True,
+                           fetcher=fetch, sleeper=lambda _: None)
+            self.assertEqual(requests, [BOOK])
+            self.assertEqual(p.read_bytes(), raw)
+            self.assertEqual((book / "metadata.json").read_bytes(), original_metadata)
+            with ZipFile(book / "source.epub") as z:
+                self.assertEqual(z.read("OEBPS/content.opf"), opf)
+                self.assertEqual(z.read("OEBPS/chap000001.xhtml"), unaffected)
+                self.assertIn(SUFFIX.encode(), z.read("OEBPS/chap000004.xhtml"))
+            snapshot = {x.name: x.read_bytes() for x in book.iterdir() if x.is_file()}
+            self.assertEqual(repair_generated_book(book)["affected_chapters"], 0)
+            self.assertEqual(snapshot, {x.name: x.read_bytes() for x in book.iterdir() if x.is_file()})
+
     def test_short_and_locked_chapters_rejected(self):
         for page in (
             '<div class="txt">short</div>',

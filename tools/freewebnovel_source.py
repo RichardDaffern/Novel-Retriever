@@ -23,6 +23,7 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from bs4 import BeautifulSoup
+from tools.freewebnovel_titles import clean_title
 
 HOSTS = {"freewebnovel.com", "www.freewebnovel.com"}
 BOOK_PATH = re.compile(r"^/novel/(?P<slug>[a-z0-9]+(?:-[a-z0-9]+)*)/?$")
@@ -131,7 +132,7 @@ def chapter_catalogue(html: str, book_url: str) -> dict:
             link, source_number = chapter_url(absolute, book_url)
         except ProbeError:
             continue
-        label = anchor.get_text(" ", strip=True)
+        label = clean_title(anchor.get_text(" ", strip=True))
         match = CHAPTER_LABEL.search(label)
         if not match:
             continue
