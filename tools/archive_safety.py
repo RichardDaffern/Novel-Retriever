@@ -17,7 +17,8 @@ def validate_zip(archive: ZipFile) -> None:
     seen = set()
     total = 0
     for info in infos:
-        name = info.filename.rstrip("/") if info.is_dir() else info.filename
+        raw_name = info.orig_filename
+        name = raw_name.rstrip("/") if info.is_dir() else raw_name
         parts = name.split("/")
         if (not name or "\\" in name or any(p in ("", ".", "..") or ":" in p
                 or any(ord(c) < 32 for c in p) for p in parts)):

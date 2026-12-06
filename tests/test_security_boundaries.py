@@ -3,7 +3,7 @@ import socket
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from zipfile import ZipFile
+from zipfile import ZipFile, ZipInfo
 from tools.archive_safety import validate_zip, read_member
 from tools.novel_covers import connect_public, CoverError
 from tools.trusted_artifacts import trusted_run, REPOSITORY
@@ -42,7 +42,11 @@ class SecurityBoundaryTests(unittest.TestCase):
             buffer = io.BytesIO()
             with ZipFile(buffer, "w") as archive:
                 for name in names:
-                    archive.writestr(name, "synthetic")
+                    # ZipInfo constructor normalises platform separators on Windows.
+                    # Explicitly retain the raw attacker-controlled member name.
+                    member = ZipInfo(name)
+                    member.filename = name
+                    archive.writestr(member, "synthetic")
             with ZipFile(buffer) as archive, self.assertRaises(ValueError):
                 validate_zip(archive)
 
