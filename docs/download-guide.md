@@ -5,6 +5,10 @@ This is the detailed operating guide moved out of the short [README](../README.m
 **Archiving rights and privacy:** Download only material you may archive. Site access restrictions are not bypassed. Novel text and EPUBs are not committed to this repository. Actions artefacts on a public GitHub repository may be accessible to other users.
 
 
+## Current workflow safeguards
+
+All hosted downloads require rights confirmation. Separate read-only acquisition/assembly from metadata-only publication; the publisher verifies the actual final artefact expiry. ReadNovelFull has a post-publication cleanup job for exact current-run intermediate files; failed runs retain recovery data. See [current status](current-status.md) and [runbook](operations-runbook.md). Retention figures below describe requested YAML settings, not a guarantee; verify actual expiry.
+
 ## Run locally
 
 Install Python 3.12 and the dependencies:
@@ -37,7 +41,7 @@ Chapter ranges are one-based, inclusive positions in the site's chapter index. T
 
 ## Reproducible Python installs
 
-CI and GitHub download workflows use `requirements.lock`; the PDF converter uses `requirements-pdf.lock`. Both pin direct and transitive package versions resolved with Python 3.12. Local development can use the original `requirements.txt` / `requirements-pdf.txt` when intentionally upgrading dependencies, but ordinary users should install from the locks. Regenerate and commit locks after testing deliberate dependency updates. The lockfiles pin versions, not wheel hashes.
+CI and GitHub download workflows use `requirements.lock`; the PDF converter uses `requirements-pdf.lock`. Both pin direct and transitive package versions resolved with Python 3.12. Local development can use the original `requirements.txt` / `requirements-pdf.txt` when intentionally upgrading dependencies, but ordinary users should install from the locks. Regenerate and commit locks after testing deliberate dependency updates. The lockfiles pin versions and enforce SHA-256 distribution hashes.
 
 The PDF converter also limits input to 1 GiB and 50,000 pages by default. Its file hashing and ZIP chapter-member writing avoid whole-document duplicate byte buffers; PDF page analysis and EPUB construction still require memory proportional to novel size.
 
@@ -47,7 +51,7 @@ This is a **special-case, verified author cross-post**, not a generic Scribble H
 
 **Recommended GitHub Actions workflow:** open [Scribble Hub - Download](https://github.com/RichardDaffern/Novel-Retriever/actions/workflows/scribblehub-download.yml), choose **Run workflow**, enter the Scribble Hub URL (currently series `445037` only), tick **I confirm that I have permission to archive this work**, and start the run. **Force** bypasses an existing unexpired registry entry; otherwise the Action skips already available downloads.
 
-The Action fetches the registered same-author FanFiction.net cross-post through FicHub and validates all chapters. It then exposes **one novel folder** in the GitHub Actions artefact ZIP, with `source.epub`, `metadata.json`, `chapters.json`, numbered UTF-8 chapter files, and optional cover. No ZIP-inside-ZIP nesting. The finished artefact is retained for **seven days** and registered in `downloaded_novels.json` through the normal metadata-only PR process. Use **Download-All-Novels.cmd** to save it as a normal reader-compatible ZIP. As with NovelFull, **public repository artefacts can be accessed by other people**, so only run this when permitted to archive and potentially share the content.
+The Action fetches the registered same-author FanFiction.net cross-post through FicHub and validates all chapters. It then exposes **one novel folder** in the GitHub Actions artefact ZIP, with `source.epub`, `metadata.json`, `chapters.json`, numbered UTF-8 chapter files, and optional cover. No ZIP-inside-ZIP nesting. The finished artefact is requested to be retained for **90 days** and registered in `downloaded_novels.json` through the normal metadata-only PR process. Use **Download-All-Novels.cmd** to save it as a normal reader-compatible ZIP. As with NovelFull, **public repository artefacts can be accessed by other people**, so only run this when permitted to archive and potentially share the content.
 
 **Local alternative:** from the **Novel-Retriever root** on Windows, after `python -m pip install -r requirements.lock`:
 
@@ -75,11 +79,11 @@ In **Actions > NovelFull - Download > Run workflow**, enter:
 - **Chapter range**: optional, e.g. 1-30; blank requests the whole novel
 - **Force**: defaults to **off**; select it to bypass the downloaded-novel registry
 
-There is no permission-confirmation checkbox in the Actions form; the workflow passes the script's local --confirm-rights flag internally. Only run authorised downloads.
+The Actions form requires explicit permission confirmation. Confirm documented rights to archive and publicly share the resulting artefact before dispatch.
 
 The workflow checks downloaded_novels.json **before downloading chapters**. It then discovers the full chapter count and divides the requested range into automatically managed batches of **up to 200 chapters**, with **1 to 6 concurrent chapter-download jobs**, calculated from the selected chapter count: one worker per 600 chapters (rounded up), never more than six or the available number of batches. Each batch has its own timeout, so a 4,000-chapter novel is no longer limited by a single 170-minute process. A rerun automatically **reuses complete verified batch artifacts** that have not expired, and downloads only missing or failed batches unless Force is selected. If a batch times out, its temporary chapter checkpoints are uploaded separately, but the incomplete batch is retried on the next run. No partially downloaded book is registered as complete. A completed download is treated as available only while its GitHub Actions artifact has not expired. A full-novel entry covers all smaller ranges; combined completed ranges can also cover a requested range. If already available, the workflow exits successfully with an **Already downloaded** notice. Force bypasses that check. Different novel URLs can run in separate workflows concurrently. Duplicate runs for the same URL queue instead of interrupting an active download. Each completed novel's registry PR is regenerated from the latest `main` and retried on merge conflicts, so simultaneous novels do not overwrite each other's records.
 
-When all batches are complete, an assembly job verifies every selected chapter position, creates **one complete EPUB** and numbered TXT collection, and uploads them as a final artifact retained for **seven days**. Verified intermediate batches also have seven-day retention. The first run using the new workflow cannot automatically reuse the checkpoints from the older, pre-chunking timeout run. The novel content is not committed to the repository. Partial checkpoints may also be uploaded when downloads fail.
+When all batches are complete, an assembly job verifies every selected chapter position, creates **one complete EPUB** and numbered TXT collection, and uploads them as a final artifact requested to be retained for **90 days**. Verified intermediate batches request 90-day retention; actual expiry is set by GitHub. The first run using the new workflow cannot automatically reuse the checkpoints from the older, pre-chunking timeout run. The novel content is not committed to the repository. Partial checkpoints may also be uploaded when downloads fail.
 
 After uploading and validating the output, the workflow:
 
@@ -122,7 +126,7 @@ different runner. Avoid restarting a whole successful novel unnecessarily.
 
 ## FreeWebNovel - Download
 
-The dedicated FreeWebNovel workflow handles a single novel; the unified bulk workflow handles multiple titles from NovelFull, FreeWebNovel and explicitly verified Scribble Hub author cross-posts. This is **not** the NovelFull FanFicFare adapter. Its Actions workflow splits work into normally 50-chapter batches, accepts only publicly readable chapters, verifies chapter content and positions, and does not bypass access challenges.
+The dedicated FreeWebNovel workflow handles a single novel; the unified bulk workflow handles mixed supported sources including ReadNovelFull, bounded WuxiaClick and explicitly verified Scribble Hub author cross-posts. This is **not** the NovelFull FanFicFare adapter. Its Actions workflow splits work into normally 50-chapter batches, accepts only publicly readable chapters, verifies chapter content and positions, and does not bypass access challenges.
 
 Read the full [FreeWebNovel capability and limitations](website-support.md#freewebnovel) before running it.
 
@@ -208,9 +212,9 @@ missing and rejected books. A failed/incomplete chapter batch is never included
 as a completed novel. Original independent completed artefacts are not deleted
 during recovery, and remain available if recovery packaging itself fails.
 
-**Retry only failed or missing books:** in **Library - Bulk Download**, set **Retry from previous run ID** to the numeric ID at the end of the earlier workflow URL, such as `43609729867`. Leave novel links, saved names and chapter range blank, and leave **Force** unticked. If the missing list includes a Scribble Hub cross-post, tick the usual permission checkbox. The workflow downloads the previous run's small `bulk-recovery-manifest-<run-id>` artefact (not the large book ZIPs), validates that it belongs to that run, rebuilds the exact missing-novel URLs and original chapter range, and skips anything independently completed since then. Successful books are **never redownloaded merely because the previous overall run failed**.
+**Retry only failed or missing books:** in **Library - Bulk Download**, set **Retry from previous run ID** to the numeric ID at the end of the earlier workflow URL, such as `43609729867`. Leave novel links, saved names and chapter range blank, and leave **Force** unticked. Confirm documented archiving and public-sharing rights for all selected works. The workflow downloads the previous run's small `bulk-recovery-manifest-<run-id>` artefact (not the large book ZIPs), validates that it belongs to that run, rebuilds the exact missing-novel URLs and original chapter range, and skips anything independently completed since then. Successful books are **never redownloaded merely because the previous overall run failed**.
 
-Retry manifests are available for **seven days** and only for bulk runs created *after* this feature is released. Earlier manifests lack reliable range and run-ID details, so the tool refuses to guess them. If the original summary/recovery job never produced a manifest, use a fresh bulk submission with the remaining URLs instead. A run with no missing work reports that explicitly.
+Retry manifests are requested for **90 days** and only for bulk runs created *after* this feature is released. Earlier manifests lack reliable range and run-ID details, so the tool refuses to guess them. If the original summary/recovery job never produced a manifest, use a fresh bulk submission with the remaining URLs instead. A run with no missing work reports that explicitly.
 
 **Synthetic load testing:** `python -m tools.bulk_download_stress` checks 20, 50 and 100 selections, mixed website matrices, duplicates and registry skips without contacting novel websites; it also confirms 256 jobs are accepted and 257 are rejected.
 
@@ -220,7 +224,7 @@ The report includes **summed per-step durations across parallel jobs**, not a cl
 
 **Low-risk packaging optimisation:** successful bulk runs skip duplicate recovery transfers and repackaging entirely. On partial failure, recovery stores already-compressed EPUB/cover files without recompressing them, continues compressing TXT/JSON, and uploads the resulting book ZIPs with Actions compression level zero. The normal completed novel and chapter artefacts retain their existing compression and full integrity checks. Both website workflows already restrict assembly downloads to their own chapter-batch IDs, so no new filtering is required. Source request rates and the existing 3/2/1 per-site concurrency limits are unchanged.
 
-When created after a child failure, the recovery bundle and original individual novel artefacts are retained for seven days. A fully successful bulk run has individual novel artefacts and a performance report, but no redundant recovery bundle or retry manifest.
+When created after a child failure, the recovery bundle and original individual novel artefacts are requested for 90 days. A fully successful bulk run has individual novel artefacts and a performance report, but no redundant recovery bundle or retry manifest.
 A large recovery bundle is bounded by a 1.75 GiB packaging safety limit; books
 not included because of this limit remain individually retrievable.
 Public-repository Actions artefacts may be accessible to other users.
@@ -243,7 +247,7 @@ The [Download-All-Novels.cmd](../Download-All-Novels.cmd) launcher retrieves the
 
 The launcher saves a detailed local diagnostic transcript to `download-last-run.log` and shows the actual exit code. The log is ignored by Git and is overwritten on each run. If GitHub CLI needs authentication, choose **Y** when prompted; `gh auth login --web --clipboard --skip-ssh-key` shows a one-time device code and opens a browser to authorise the account you choose. You can also request a browser login explicitly with `Download-All-Novels.cmd -BrowserLogin`. This is an ordinary stored GitHub CLI login, **not** an automatically expiring temporary session. If you add a different account, use `gh auth switch -u AdityaSreevatsaK` to return to your original account or `gh auth logout -u ACCOUNT_NAME` to remove the added login. Avoid sharing your login tokens or diagnostic logs publicly.
 
-Each completed novel is saved as a single `novel-<artifact-id>.zip` in the ignored `Downloaded_Novels/` directory, with a single book folder inside containing `chapter_XXXX.txt`, `chapters.json`, `metadata.json`, and `source.epub`. The downloader checks the book's source URL, manifest and EPUB before saving; unrelated folders in bulk artifacts (including the older Abe the Wizard artifact) are not included. The script reads the **current** index, identifies each novel by its source URL and checks existing ZIP files **before downloading**. A valid local copy is skipped even when its filename or GitHub artifact ID differs from the current registry. Missing or invalid ZIPs can still be retrieved; an invalid existing file is never overwritten. GitHub CLI authentication is only requested when a novel actually needs downloading. Unavailable/expired artifacts are reported in `Downloaded_Novels/failed-downloads.txt`. It cannot resurrect expired artifacts, and it does not bypass access controls. GitHub artifacts normally expire after seven days, so download promptly.
+Each completed novel is saved as a single `novel-<artifact-id>.zip` in the ignored `Downloaded_Novels/` directory, with a single book folder inside containing `chapter_XXXX.txt`, `chapters.json`, `metadata.json`, and `source.epub`. The downloader checks the book's source URL, manifest and EPUB before saving; unrelated folders in bulk artifacts (including the older Abe the Wizard artifact) are not included. The script reads the **current** index, identifies each novel by its source URL and checks existing ZIP files **before downloading**. A valid local copy is skipped even when its filename or GitHub artifact ID differs from the current registry. Missing or invalid ZIPs can still be retrieved; an invalid existing file is never overwritten. GitHub CLI authentication is only requested when a novel actually needs downloading. Unavailable/expired artifacts are reported in `Downloaded_Novels/failed-downloads.txt`. It cannot resurrect expired artifacts, and it does not bypass access controls. Check the actual GitHub artefact expiry; current workflows request 90 days, not a guarantee of availability.
 
 By default, the local duplicate check searches ZIP files in `Downloaded_Novels/`. If you also have ZIPs in another directory (for example, your bulk-uploader's `novels` folder), pass that directory to avoid downloading copies of those books too:
 

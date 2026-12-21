@@ -22,7 +22,7 @@ Novel Retriever is the **acquisition and packaging component**, not the web read
 | [Agent session handover template](docs/agent-handover-template.md) | Reproducible evidence and exact next-step checklist |
 | [Changelog](CHANGELOG.md) | Operator-relevant modifications and confirmed milestones |
 
-**Current operations:** temporary campaign workflows and manifests were retired on 26 November 2026. Review [exclusions](config/excluded-novels.json), [known blocked retries](config/known-blocked-retries.json) and the current registry before new work. Keep source identity, explicit lawful rights, complete indexes, non-public output, `force=false`, at most ten titles per batch and no more than two active bulk workflows. Never retry deterministic index failures unchanged. Historical evidence remains in [Git history](https://github.com/RichardDaffern/Novel-Retriever/blob/6674b26c9959d7b2f506cc32dc115975ab30c275/campaigns).
+**Current operations:** See the [21 December verified checkpoint](docs/current-status.md) for current capabilities and unresolved work.  temporary campaign workflows and manifests were retired on 26 November 2026. Review [exclusions](config/excluded-novels.json), [known blocked retries](config/known-blocked-retries.json) and the current registry before new work. Keep source identity, explicit lawful rights to archive and publicly share hosted output, complete indexes, `force=false`, at most ten titles per batch and no more than two active bulk workflows. Never retry deterministic index failures unchanged. Historical evidence remains in [Git history](https://github.com/RichardDaffern/Novel-Retriever/blob/6674b26c9959d7b2f506cc32dc115975ab30c275/campaigns).
 
 ## Curated bulk downloads (preferred workflow)
 
@@ -42,7 +42,7 @@ Prefer a dedicated Action when downloading from one particular website.
 | --- | --- | --- |
 | [NovelFull](https://novelfull.com/) | [NovelFull - Download](.github/workflows/download-novel.yml) | Full novels and chapter ranges |
 | [FreeWebNovel](https://freewebnovel.com/) | [FreeWebNovel - Download](.github/workflows/freewebnovel-download.yml) | Accessible public chapters |
-| [ReadNovelFull](https://readnovelfull.com/) | [ReadNovelFull - Download](.github/workflows/readnovelfull-download.yml) | One live full-book success verified; per-title index and access still vary |
+| [ReadNovelFull](https://readnovelfull.com/) | [ReadNovelFull - Download](.github/workflows/readnovelfull-download.yml) | Historical full-book successes; per-title index and access still vary |
 | [WuxiaClick](https://wuxia.click/) | [WuxiaClick - Download](.github/workflows/wuxiaclick-download.yml) | Authorised ranges of up to **20 chapters**; full-book export disabled |
 | [Scribble Hub](https://www.scribblehub.com/) | [Scribble Hub - Download](.github/workflows/scribblehub-download.yml) | Only the verified author cross-post, series `445037` |
 
@@ -87,6 +87,8 @@ manually in GitHub Actions. Download the resulting consolidated artefact,
 extract it locally, and inspect `manifest.json`, `SHA256SUMS.txt`, the
 `novels/` folder and any `review-conflicts/` entries. Verify the checksums
 before handing the **individual** ZIPs to the Storage Controller.
+
+The separate Storage Controller also supports preview-first cloud import from a completed Retriever export run ID. Apply is opt-in and belongs to the Controller; this repository does not write private storage. Consult the Controller's current workflow and instructions before use.
 
 Use Storage Controller Windows menu option 12 to preview duplicate/conflict
 handling. Resolve every conflict before approving a separate upload. This

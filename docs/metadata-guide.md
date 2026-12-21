@@ -22,7 +22,7 @@ optional limit (0 = all), and confirm you have permission to save the images.
 The Action reads [DOWNLOADED_NOVELS.md](../DOWNLOADED_NOVELS.md) and downloads
 **only cover images**. It does not retrieve or change chapters, EPUBs,
 existing ZIPs or the registry. The resulting **novel-cover-images**
-downloadable Actions artifact (30-day retention) contains:
+downloadable Actions artifact (90-day requested retention; verify actual expiry) contains:
 
 ~~~text
 NovelFull/martial-world-<8-character-ID>.jpg

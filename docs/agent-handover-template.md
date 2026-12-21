@@ -109,3 +109,9 @@ Replace every placeholder with verified evidence; if the value cannot be checked
 - `README.md` changes when the user-facing operation or location of authoritative guides changes.
 
 **No secret values, personally sensitive reading activity, copyrighted book content or private dataset IDs** in a public handover.
+
+## Coordination closure
+
+- Material changes: relevant private engineering coordination passport/contract/registry PR or access blocker (record privately, never disclose private pointers publicly).
+- Source baseline and exact head/post-merge CI; actual live and downstream checks or explicitly unverified states.
+- Actions retention/cache/obsolete-run review and recovery evidence; no paid services or unverified deletion.
