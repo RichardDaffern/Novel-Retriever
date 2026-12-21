@@ -2,12 +2,13 @@ name: CI
 
 on:
   # Automated novel-completion updates modify only the two registry files.
-  # They are metadata-only and should not launch three CI jobs per update.
-  # Any change to real code, tests, workflows or documentation still runs CI.
+  # Registry-only updates do not need full CI. Source PRs and main pushes do.
+  # Branch pushes before a PR opens are intentionally not duplicated.
   push:
     paths-ignore:
       - 'DOWNLOADED_NOVELS.md'
       - 'downloaded_novels.json'
+    branches: [main]
   pull_request:
     paths-ignore:
       - 'DOWNLOADED_NOVELS.md'
@@ -54,7 +55,6 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-          cache: pip
       - run: python -m pip install -r requirements.lock
       - run: python -m pip check
       - run: python -m unittest discover -s tests -v
@@ -92,6 +92,7 @@ jobs:
           print('Verified four distinct synthetic TXT chapters and one reassembled EPUB')
           PY
       - name: Check NovelFull chapter discovery (no chapter text downloaded)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         continue-on-error: true
         timeout-minutes: 6
         env:
@@ -108,22 +109,8 @@ jobs:
           PY
       - name: Check synthetic 20, 50 and 100-novel bulk planner load
         run: python -m tools.bulk_download_stress --json-output synthetic_bulk_stress.json
-      - name: Publish synthetic bulk stress results
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: synthetic-bulk-stress-results
-          path: synthetic_bulk_stress.json
-          retention-days: 3
-          if-no-files-found: error
-
-      - name: Upload two-chapter synthetic test output
-        if: success()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: two-chapter-smoke-test
-          path: smoke/
-          retention-days: 3
-          if-no-files-found: error
+      - name: Record synthetic bulk stress results in job log
+        run: cat synthetic_bulk_stress.json
 
   windows-smoke:
     runs-on: windows-latest
@@ -135,7 +122,6 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-          cache: pip
       - run: python -m pip install -r requirements.lock
       - run: python -m pip check
       - run: python -m unittest discover -s tests -v

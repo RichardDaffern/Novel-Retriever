@@ -60,6 +60,7 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
+          cache-dependency-path: requirements.lock
       - name: Install catalogue dependencies
         run: python -m pip install -r requirements.lock
       - name: Require permission to archive and publicly share every selected artefact
@@ -146,7 +147,7 @@ jobs:
         with:
           name: bulk-selection-${{ github.run_id }}
           path: library_bulk_plan.json
-          retention-days: 90
+          retention-days: 30
           if-no-files-found: error
 
   novelfull:
@@ -308,7 +309,7 @@ jobs:
         with:
           name: bulk-recovery-manifest-${{ github.run_id }}
           path: recovery_output/bulk_recovery_manifest.json
-          retention-days: 90
+          retention-days: 30
           if-no-files-found: error
 
       - name: Publish successful-novels recovery bundle even when the bulk run failed
@@ -343,7 +344,7 @@ jobs:
         with:
           name: bulk-performance-${{ github.run_id }}
           path: bulk_performance.json
-          retention-days: 90
+          retention-days: 7
           if-no-files-found: error
           compression-level: 0
 
