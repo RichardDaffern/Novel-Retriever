@@ -2,6 +2,10 @@
 
 Changes listed here are **operational/documentation milestones**, not a full commit history. Consult [Git history](https://github.com/RichardDaffern/Novel-Retriever/commits/main), [open issues](https://github.com/RichardDaffern/Novel-Retriever/issues) and [current status](docs/current-status.md) for verified evidence and evolving campaigns. A successful dispatcher or CI run is **not** proof of a completed novel.
 
+## 21 December 2026
+
+- Reconcile agent handbook, operational checkpoint and focused guides with merged security/lifecycle changes and post-merge CI. Preserve historical research in immutable Git references and establish standing state discovery, zero-cost housekeeping and private coordination duties.
+
 ## 7 December 2026
 
 - Consolidate offline PDF regression tests into CI; retire the one-off WebNovel public access workflow while retaining its local diagnostic and tests. Keep all operational download, cover and export workflows.

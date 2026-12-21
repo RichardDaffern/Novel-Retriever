@@ -1,6 +1,6 @@
 # Project history, architectural decisions and roadmap
 
-**Maintained:** 21 November 2026. This is a durable design/history note, not a live operational dashboard. See [Current Status](current-status.md) for a dated snapshot and [AGENTS.md](../AGENTS.md) for mandatory live-state inspection.
+**Maintained:** 21 December 2026. Earlier dated operational claims are historical. This is a durable design/history note, not a live operational dashboard. See [Current Status](current-status.md) for a dated snapshot and [AGENTS.md](../AGENTS.md) for mandatory live-state inspection.
 
 ## 1. Original intent and user requirements
 
@@ -53,16 +53,15 @@ User-approved engineering constraints included:
 - **GitHub Actions are temporary delivery:** An artefact can expire even while its metadata registry row remains. Verify artefact availability independently and keep downstream import status separate.
 - **Campaign activation is not completion:** A successful one-shot dispatcher can still select zero, hold candidates or launch failed children. Inspect child runs, final EPUB/ZIP, registry and expiry separately.
 
-## 5. Current priority and roadmap
+## 5. Subsequent evolution and current roadmap
 
-The following order reflects the user's latest explicit priority. Refresh live counts and issue/run state before execution.
+- 26 November: retire consumed one-off workflows and campaign inputs; preserve Git history and active exclusions/blocked retry configuration.
+- 29 November: preserve synopsis carriage returns in EPUB round-trip; validate edition identities and grouped recovery.
+- 2 December: exact end-note identity fixes, avoiding relaxed chapter verification; 1,004-entry ReadNovelFull completion.
+- 6 December: [#528](https://github.com/RichardDaffern/Novel-Retriever/pull/528) exact FreeWebNovel trailing-title suffix fix; [#529](https://github.com/RichardDaffern/Novel-Retriever/pull/529) isolated registry permissions, trusted prior artefacts, archive/network boundaries, required checksums and hashed dependency locks; [#530](https://github.com/RichardDaffern/Novel-Retriever/pull/530) verified expiry, post-publication cleanup and consolidated CI. Range-only PyMuPDF upgrade rejected because lock compatibility was not established.
+- 21 December: reconcile documentation against exact source and CI. Preserve historical campaign decisions without treating old backlog counts, source checks or rights status as current.
 
-1. **Harry Potter and Naruto fanfiction first.** Reconcile the 43 exact title/author records (24 Naruto, 19 Harry Potter), investigate the 32 requiring source verification, and repair the three previously source-matched but incomplete works. Respect screenshot-truncated names and edition/author identity. Do not use general WebNovel chapter scraping.
-2. **Then the 65 unresolved Yup/IDK titles.** Research alternate titles, author and supported source pages from the 21 November audit. The 65 are unresolved by that audit's tested URL patterns, not proven unavailable everywhere.
-3. **Review the 26 matched Yup/IDK listings individually.** They are not a ready-to-download batch. Most overlap prior failures; only two of five fresh candidates passed the TOC preflight. Rights, edition and full chapter completeness remain separate gates.
-4. **Repair known failures selectively.** Reconcile issues [#452](https://github.com/RichardDaffern/Novel-Retriever/issues/452) and [#448](https://github.com/RichardDaffern/Novel-Retriever/issues/448), and the historical blocked-title manifest, against later PRs and successful runs before retrying. Do not repeat deterministic failures unchanged.
-5. **Keep the artefact-to-library handover explicit.** Validate final ZIPs, hashes, cover files and metadata; import through the separate Storage Controller only when requested and authorised. Never infer a private Hugging Face import from a Retriever registry row.
-6. **Continue engineering hardening:** deeper archive/EPUB integrity inspection, clear failure summaries, source-adapter fixture coverage, dependency/security maintenance and Windows compatibility. Any proposed source expansion needs permission evidence, stable public chapter indexes, fail-closed parsing and regression tests first.
+Current priorities and blockers are maintained in [current status](current-status.md), not repeated here. Future enhancements must preserve source-specific restrictions, archive integrity, zero-cost operation and the explicit local handoff boundary. Historical priority ordering is available in [the earlier roadmap](https://github.com/RichardDaffern/Novel-Retriever/blob/0e469b3426e66c0365895898d598f18a5e63645b/docs/project-history-and-decisions.md#5-current-priority-and-roadmap); no campaign is authorised by this document.
 
 ## 6. Authoritative references
 
