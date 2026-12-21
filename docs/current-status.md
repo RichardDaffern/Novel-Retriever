@@ -30,7 +30,7 @@
 - Six download entry points: Library - Bulk Download, NovelFull, FreeWebNovel, ReadNovelFull, WuxiaClick, Scribble Hub.
 - Covers - Download and Export Completed Novels - Hugging Face Upload Bundle (reusable operator tools).
 - CI (single workflow, six jobs including PDF on both OSes); former standalone PDF CI and WebNovel diagnostic deleted.
-- At baseline, workflow YAML requests 90-day download, plan, batch, checkpoint, cover and export retention; synthetic CI artefacts request three days. Actual expiry is determined by GitHub. ReadNovelFull attempts early deletion only after successful publication. These are observed settings, not permanent policy.
+- The 21 December baseline requested 90-day operational and three-day synthetic CI artefacts. The subsequent [housekeeping changes](actions-housekeeping.md) eliminate routine CI uploads, use main pushes and PRs (not duplicate branch pushes), request 30-day verified batches/plans and retry manifests, seven-day failed scratch/timing reports, and preserve 90-day final packages, covers and exports. Existing expiry is unchanged. ReadNovelFull still attempts early deletion only after successful publication.
 
 ## Historical evidence and unresolved work
 

@@ -109,6 +109,14 @@ class RepositoryNamingTests(unittest.TestCase):
         self.assertIn("windows-smoke:", workflow)
         self.assertIn("zip-archive-smoke:", workflow)
 
+    def test_ci_avoids_duplicate_branch_runs_and_synthetic_storage(self):
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        self.assertIn("branches: [main]", workflow)
+        self.assertNotIn("actions/upload-artifact", workflow)
+        self.assertNotIn("cache: pip", workflow)
+        self.assertIn("cat synthetic_bulk_stress.json", workflow)
+        self.assertIn("github.event_name == 'push' && github.ref == 'refs/heads/main'", workflow)
+
     def test_consolidated_ci_keeps_pdf_coverage(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
         self.assertIn("offline-pdf-conversion:", workflow)

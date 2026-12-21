@@ -77,6 +77,7 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
+          cache-dependency-path: requirements.lock
 
       - name: Require permission to archive and publicly share this artefact
         env:
@@ -125,7 +126,7 @@ jobs:
         with:
           name: chapter-plan-${{ github.run_id }}-${{ steps.make_plan.outputs.key }}
           path: chapter_plan.json
-          retention-days: 90
+          retention-days: 30
           if-no-files-found: error
 
   chapter-batches:
@@ -145,6 +146,7 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
+          cache-dependency-path: requirements.lock
       - name: Install downloader dependencies
         run: python -m pip install -r requirements.lock
 
@@ -173,7 +175,7 @@ jobs:
         with:
           name: ${{ matrix.name }}
           path: part/
-          retention-days: 90
+          retention-days: 30
           if-no-files-found: error
           compression-level: 6
 
@@ -183,7 +185,7 @@ jobs:
         with:
           name: partial-batch-${{ github.run_id }}-${{ needs.prepare.outputs.key }}-${{ matrix.start }}-${{ matrix.end }}
           path: scratch/
-          retention-days: 90
+          retention-days: 7
           if-no-files-found: ignore
 
   assemble:
@@ -203,6 +205,7 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
+          cache-dependency-path: requirements.lock
       - name: Install EPUB parser dependencies
         run: python -m pip install -r requirements.lock
 
