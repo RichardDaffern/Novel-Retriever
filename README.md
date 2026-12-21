@@ -88,6 +88,8 @@ extract it locally, and inspect `manifest.json`, `SHA256SUMS.txt`, the
 `novels/` folder and any `review-conflicts/` entries. Verify the checksums
 before handing the **individual** ZIPs to the Storage Controller.
 
+The separate Storage Controller also supports preview-first cloud import from a completed Retriever export run ID. Apply is opt-in and belongs to the Controller; this repository does not write private storage. Consult the Controller's current workflow and instructions before use.
+
 Use Storage Controller Windows menu option 12 to preview duplicate/conflict
 handling. Resolve every conflict before approving a separate upload. This
 preview must not modify the private Hugging Face dataset. A successful CI run

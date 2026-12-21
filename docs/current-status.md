@@ -22,7 +22,7 @@
 | Security | [#529](https://github.com/RichardDaffern/Novel-Retriever/pull/529) isolated write jobs, trusted reuse, archive limits, cover network safeguards, required chapter hashes and hashed dependency locks; passing audit is not assurance against all threats |
 | WuxiaClick / Scribble Hub | Restricted: max 20 chapters per WuxiaClick run, respect daily allowance; Scribble Hub allowlisted verified same-author cross-post only |
 | WebNovel / other unsupported sources | Saved-page/local import or read-only research only; no general hosted downloader or access circumvention |
-| Windows collection, offline PDF/EPUB, export/cover/dedupe | Implemented; CI/fixtures verified, actual private import and current export availability not verified |
+| Windows collection, offline PDF/EPUB, export/cover/dedupe | Implemented; CI/fixtures verified, Controller offers local ZIP or preview-first cloud export import; actual private import and current export availability not verified |
 | Historical campaigns | Retired 26 November; old Actions entries may remain due to run history; never reactivate |
 
 ## Current workflow catalogue
